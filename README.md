@@ -7,4 +7,54 @@ This software implements a "Scantron" style scouting system where information is
 
 For more information about the code structure/function, installation/operation, and how to use it for your team, see the Wiki
 
+## How it's used
+PiScout runs in two places:
 
+- **A laptop in the pit.** It works without internet. Files come from the laptop in the stands on a flash drive.
+- **A cloud server**, so the team can see the data from anywhere. The pit laptop sends it everything whenever there's a connection.
+
+Both run the same code. Install it with `pip install -r requirements.txt`.
+
+### The week before an event
+Do this with internet.
+
+1. Set the event in `event.py` on both servers. Use the code from The Blue Alliance.
+2. Update the cloud server first if the code changed, then the pit laptop.
+3. Start `RunLocal.bat` and wait for the server window to say what it saved for use without internet. It needs the event name and the team list. The match schedule won't be published yet.
+
+### At the event
+1. Start `RunLocal.bat`.
+2. Copy a CSV into the `Sheets` folder. The file name doesn't matter, and it can replace an older copy. Each file replaces that event's earlier data, so it needs to have every match so far. Edits, flags and deletions made on the website are kept.
+3. Read the messages in the PiScout window. They list answers that couldn't be read, wrong team numbers, and teams that were entered twice.
+
+If the laptop gets internet, even briefly through a phone, two things happen without any clicks:
+
+- The match schedule is saved within five minutes, or as soon as someone opens the Matches page. It is used to check team numbers more closely and to predict matches and rankings. Load the match file again afterwards to check it.
+- Anything the cloud server doesn't have is sent within about a minute. This covers match and pit data and the edits, flags and deletions. Picklists and comments typed on the website stay on the server where they were made.
+
+If there's never a connection, the schedule can be typed up as a CSV with the headings `Match`, `Red 1`, `Red 2`, `Red 3`, `Blue 1`, `Blue 2` and `Blue 3`, and copied into `Sheets`.
+
+`RunUpload.bat` sends the current event again, such as after replacing the cloud server. The address is `SERVER` in `serverinfo.py`. Make it `""` to never upload.
+
+## Changing the form
+Everything about a game is in `seasons/y<year>`.
+
+1. Save the new QRScout config there under a new name, and point `MAIN_FORM` in `__init__.py` at it.
+2. If data was already collected with the old config, keep the old one in the `FORMS` list so those files still load. The heading row decides which one is used, so this isn't needed if the headings didn't change. If only the possible answers changed, list the old ones under `values` instead. `AutoDislodge` in `seasons/y2025` is an example.
+3. Restart the server. The database updates itself.
+
+The first row of the CSV needs a heading for each question, in the order QRScout asks them. Use the question's `code`, its title ("Copy Column Names" in QRScout), or its name in PiScout. An `EventCode` column can come first.
+
+A new question is stored and can be edited straight away. To show it elsewhere, add it to `DISPLAY`, `CHART` or `TEAM_TEXT`. Don't reuse a `code` for a different question.
+
+## Starting a new season
+1. Copy the latest folder in `seasons` to `y<year>` and replace the QRScout configs.
+2. In its `__init__.py`, update `YEAR`, the names, the scoring and the display settings. Nothing outside the folder should need to change.
+3. Set the event in `event.py` and restart.
+
+Each season has its own database, such as `scouting2026.db`. To look at an old season, set `event.py` to one of its events and restart.
+
+## Tests
+These check every season folder, so run them after changing one.
+
+`python -m unittest discover tests`

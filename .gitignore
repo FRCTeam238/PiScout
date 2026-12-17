@@ -1,5 +1,6 @@
 Output/
 Sheets/
+cache/
 __pycache__/
 *.db
 *.whl
@@ -16,3 +17,6 @@ pitQueue.txt
 *.bak
 *.xlsx
 *.zip
+
+# QRScout configs are part of each season
+!seasons/**/*.json

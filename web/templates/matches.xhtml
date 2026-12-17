@@ -10,6 +10,7 @@
         <div id="body_bg">
             <div class="container clearfix">
                 <div id="page_title" align="center">Matches - ${session['event']}</div>
+                <p py:if="not matches" align="center">There is no match schedule for this event yet. It is saved the first time PiScout has internet after it's published.</p>
                 <div id="table_container">  
 					<script src="./static/js/teamFilter.js"></script> 
 					<script src="./static/js/rotateColumns.js"></script> 

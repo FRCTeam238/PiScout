@@ -12,7 +12,7 @@
                if( retVal == true ) {
                   $.post(
                   "delete",
-                  {key: ${entry['rowid']}},
+                  {key: $('#editForm input[name=key]').val()},
                   function(data) {window.location.href = window.location.href;}
                   );
                }
@@ -41,7 +41,11 @@
 								<py:if test="len(scout_fields)/2 >= index">
 									<div>
 										<label for="team" class="editLabel">${column}</label>
-											<input class="editNum" type="number" name="${column}" value="${entry[column]}" />
+											<select py:if="column in choices" class="editNum" name="${column}">
+												<option value=""></option>
+												<option py:for="choice in choices[column]" value="${choice}" selected="${'selected' if entry[column] == choice else None}">${choice}</option>
+											</select>
+											<input py:if="column not in choices" class="editNum" type="${'number' if column in numeric else 'text'}" step="any" name="${column}" value="${entry[column]}" />
 									</div>
 								</py:if>
 							</py:for>
@@ -51,7 +55,11 @@
 								<py:if test="index >= len(scout_fields)/2">
 									<div>
 										<label for="team" class="editLabel">${column}</label>
-											<input class="editNum" type="number" name="${column}" value="${entry[column]}"></input>
+											<select py:if="column in choices" class="editNum" name="${column}">
+												<option value=""></option>
+												<option py:for="choice in choices[column]" value="${choice}" selected="${'selected' if entry[column] == choice else None}">${choice}</option>
+											</select>
+											<input py:if="column not in choices" class="editNum" type="${'number' if column in numeric else 'text'}" step="any" name="${column}" value="${entry[column]}" />
 									</div>
 								</py:if>
 							</py:for>

@@ -2,14 +2,16 @@ import cherrypy
 import sqlite3 as sql
 import os
 import json
-from ast import literal_eval
-import requests
 import math
+import threading
 
 import server
 from event import CURRENT_EVENT
 import gamespecific as game
+import scoutforms
+import store
 import serverinfo
+import tba
 import sys
 import re
 from genshi.template import TemplateLoader
@@ -55,16 +57,6 @@ class ScoutServer(object):
                 )
                     .fetchall()
             )
-            if len(teams) == 0:
-                self.getTeamsTBA()
-                teams = (
-                    conn.cursor()
-                    .execute(
-                        "SELECT DISTINCT TeamNumber from Participation WHERE EventCode=?",
-                        (getEvent(),),
-                    )
-                    .fetchall()
-                )
             data = []
             for i, team in enumerate(teams):
                 averages = getAggregateData(Team=str(team[0]), Mode="Averages")
@@ -651,22 +643,21 @@ class ScoutServer(object):
         conn.row_factory = sql.Row
         cursor = conn.cursor()
         entries = cursor.execute(
-            "SELECT rowid,* FROM ScoutRecords WHERE Team=? AND EventCode=? ORDER BY Match ASC",
+            "SELECT RecordKey AS rowid,* FROM ScoutRecords WHERE Team=? AND EventCode=? ORDER BY Match ASC",
             (n, getEvent()),
         ).fetchall()
         sql_averages = getAggregateData(Team=n, Event=getEvent())
         commentsRow = cursor.execute(
             "SELECT Comments FROM Teams WHERE TeamNumber=?", (n,)
         ).fetchone()
-        if commentsRow[0] is not None:
+        if commentsRow is not None and commentsRow[0] is not None:
             comments = convertStringToArray(commentsRow[0])
         else:
             comments = []
         sqlCommand = "SELECT "
         for key in game.PIT_SCOUT_FIELDS:
             sqlCommand += key + ", "
-        sqlCommand = sqlCommand[:-2]
-        sqlCommand += " FROM Teams WHERE TeamNumber=?"
+        sqlCommand += "Comment FROM PitRecords WHERE TeamNumber=?"
         sql_pit = cursor.execute(sqlCommand, (n,)).fetchall()
         assert len(sql_averages) < 2  # ensure there aren't two entries for one team
         assert len(sql_pit) < 2
@@ -676,15 +667,9 @@ class ScoutServer(object):
             averages = dict(game.DISPLAY_FIELDS)
             averages.update(game.HIDDEN_DISPLAY_FIELDS)
         if len(sql_pit):
-            pit = sql_pit[0]
-            pit_dict = dict(sql_pit[0])
-            if pit["Batteries"] is not None:
-                pit_dict["Drivetrain"] = game.Drivetrain(pit["Drivetrain"]).name
-                pit_dict["FuelPickup"] = game.FuelPickup(pit["FuelPickup"]).name
-                pit_dict["BumpTrench"] = game.BumpTrench(pit["BumpTrench"]).name
-                pit_dict["ClimbLevel"] = game.ClimbLevel(pit["ClimbLevel"]).name
-                for key in ["ShootLocationClose", "ShootLocationMiddle", "ShootLocationFar", "ClimbPositionHalf", "ClimbPositionMiddle", "ClimbPositionNub"]:
-                    pit_dict[key] = game.Boolean(pit[key]).name
+            pit_dict = {key: game.pitValue(key, sql_pit[0][key]) for key in game.PIT_SCOUT_FIELDS}
+            if sql_pit[0]["Comment"]:
+                comments = ["Pit: " + sql_pit[0]["Comment"]] + comments
         else:
             pit_dict = 0
 
@@ -718,7 +703,7 @@ class ScoutServer(object):
             tableEntry["Comment"] = e["Comment"]
             tableEntry["Flag"] = e["Flag"]
             tableEntry["FlagAttr"] = [("style", "color: #B20000")] if e["Flag"] else ""
-            tableEntry["Key"] = e["ROWID"]
+            tableEntry["Key"] = e["RecordKey"]
             tableData.append(tableEntry)
             for key, val in dp.items():
                 dp[key] = round(val, 2)
@@ -728,32 +713,7 @@ class ScoutServer(object):
                 )  # add it to dataset, which is an array of data that is fed into the graphs
         # dataset.reverse()  # reverse data so that graph is in the correct order
 
-        # Grab the image from the blue alliance
-        headers = {
-            "X-TBA-Auth-Key": "n8QdCIF7LROZiZFI7ymlX0fshMBL15uAzEkBgtP1JgUpconm2Wf49pjYgbYMstBF"
-        }
-        m = []
-        try:
-            # get the picture for a given team
-            m = self.get(
-                "http://www.thebluealliance.com/api/v3/team/frc{0}/media/2025".format(
-                    n
-                ),
-                params=headers,
-            ).json()
-            if m.status_code == 400:
-                m = []
-        except:
-            pass  # swallow the error
-        image_url = ""
-        for media in m:
-            # media['type'] == 'instagram-image' does not currently work correctly on TBA
-            if media["type"] == "imgur":
-                image_url = "https://i.imgur.com/" + media["foreign_key"] + "m.jpg"
-                break
-            elif media["type"] == "cdphotothread":
-                image_url = media["direct_url"]
-                break
+        image_url = tba.photo(n, game.season.YEAR)
 
         if checkAuth(False):
             auth = 1
@@ -793,11 +753,12 @@ class ScoutServer(object):
         conn = sql.connect(self.datapath())
         conn.row_factory = sql.Row
         cursor = conn.cursor()
-        cursor.execute(
-            "UPDATE ScoutRecords SET Flag=? WHERE Team=? AND Match=? AND EventCode=?",
-            (int(not int(flagval)), num, match, getEvent()),
-        )
-        conn.commit()
+        record = cursor.execute(
+            "SELECT RecordKey FROM ScoutRecords WHERE Team=? AND Match=? AND EventCode=?",
+            (num, match, getEvent()),
+        ).fetchone()
+        if record:
+            store.correct(conn, game.season, record["RecordKey"], {"Flag": int(not int(flagval))})
         conn.close()
         return ""
 
@@ -952,7 +913,7 @@ class ScoutServer(object):
             if prevEvent == 0:
                 average = getAggregateData(Team=n, Event=getEvent(), Mode="Averages")
                 if not len(average):
-                    average = dict(game.SCOUT_FIELDS)
+                    average = dict(game.NUMERIC_FIELDS)
                     average.update(game.DISPLAY_FIELDS)
                     average.update(game.HIDDEN_DISPLAY_FIELDS)
                     average["Team"] = n
@@ -987,7 +948,7 @@ class ScoutServer(object):
             if prevEvent == 0:
                 average = getAggregateData(Team=n, Event=getEvent(), Mode="Averages")
                 if not len(average):
-                    average = dict(game.SCOUT_FIELDS)
+                    average = dict(game.NUMERIC_FIELDS)
                     average.update(game.DISPLAY_FIELDS)
                     average.update(game.HIDDEN_DISPLAY_FIELDS)
                     average["Team"] = n
@@ -1029,12 +990,7 @@ class ScoutServer(object):
         sessionCheck()
 
         # Get match data
-        m = self.getMatches(getEvent())
-
-        output = ""
-
-        if "feed" in m:
-            raise cherrypy.HTTPError(503, "Unable to retrieve data about this event.")
+        m = tba.matches(getEvent())
 
         # assign weights, so we can sort the matches
         for match in m:
@@ -1087,15 +1043,9 @@ class ScoutServer(object):
         page = tmpl.generate(session=cherrypy.session, matches=m, events=events)
         return page.render("html", doctype="html")
 
-    # Used by the scanning program to submit data, and used by comment system to submit data
+    # Used by the comment box on the team page
     @cherrypy.expose()
-    def submit(self, auth="", data="", pitData="", event="", team="", comment="", clear=""):
-        if data == "json":
-            return "[]"  # bogus json for local version
-
-        if not event:
-            event = getEvent()
-        self.database_exists()
+    def submit(self, team="", comment=""):
         conn = sql.connect(self.datapath())
         conn.row_factory = sql.Row
         cursor = conn.cursor()
@@ -1114,7 +1064,9 @@ class ScoutServer(object):
             comments = cursor.execute(
                 "SELECT Comments FROM Teams WHERE TeamNumber=?", (team,)
             ).fetchone()
-            if comments[0] is None:
+            if comments is None:
+                cursor.execute("INSERT INTO Teams (TeamNumber, Comments) VALUES (?,?)", (team, comment))
+            elif comments[0] is None:
                 cursor.execute(
                     "UPDATE Teams SET Comments=? WHERE TeamNumber=?", (comment, team)
                 )
@@ -1129,128 +1081,63 @@ class ScoutServer(object):
             conn.close()
             raise cherrypy.HTTPRedirect("/team?n=" + str(team))
 
-        # If team is not defined, this should be scout data or clear. First check auth key
-        if auth == serverinfo.AUTH:
-            if clear == "match":
-                cursor.execute(
-                    "DELETE from ScoutRecords WHERE EventCode=?",
-                    (event,),
-                )
-                conn.commit()
-                conn.close()
-                return
-            if data:
-                d = literal_eval(data)
-                team = d["Team"]
-                # Check if data should be flagged due to conflicting game specific values
-                flag = game.autoFlag(d)
+        conn.close()
+        raise cherrypy.HTTPError(400, "No team was given")
 
-                # If match schedule is available, check if this is a real match and flag if bad
-                try:
-                    m = self.getMatches(event)
-                    if m:
-                        match = next(
-                            (
-                                item
-                                for item in m
-                                if (item["match_number"] == d["Match"])
-                                   and (item["comp_level"] == "qm")
-                            )
-                        )
-                        teams = (
-                                match["alliances"]["blue"]["team_keys"]
-                                + match["alliances"]["red"]["team_keys"]
-                        )
-                        if not "frc" + str(d["Team"]) in teams:
-                            flag = 1
-                except:
-                    pass
-
-                # If replay is marked, replace previous data
-                # if d["Replay"]:  # replay
-                #     cursor.execute(
-                #         "DELETE from ScoutRecords WHERE Team=? AND Match=? AND EventCode=?",
-                #         (str(d["Team"]), str(d["Match"]), event),
-                #     )
-
-                # Insert data into database
-                cursor.execute(
-                    "INSERT OR IGNORE INTO Teams(TeamNumber) VALUES(?)", (d["Team"],)
-                )
-                cursor.execute(
-                    "INSERT OR IGNORE INTO Participation VALUES (NULL,?,?)",
-                    (d["Team"], event),
-                )
-                cursor.execute(
-                    "INSERT OR IGNORE INTO Picklist(EventCode,TeamNumber,List) VALUES(?,?,?)",
-                    (event, (d["Team"]), "Unassigned"),
-                )
-                tempString = "INSERT INTO ScoutRecords VALUES (?," + ",".join([str(a) for a in d.values()])
-                tempString += ",?)"
-                cursor.execute(
-                    "INSERT OR IGNORE INTO Picklist2(EventCode,TeamNumber,List) VALUES(?,?,?)",
-                    (event, (d["Team"]), "Unassigned"),
-                )
-                tempString = "INSERT INTO ScoutRecords VALUES (?," + ",".join([str(a) for a in d.values()])
-                tempString += ",?)"
-                try:
-                    cursor.execute(
-                        tempString,
-                        (event, comment),
-                    )
-                    conn.commit()
-                except sql.IntegrityError:
-                    deleteString = "DELETE FROM ScoutRecords WHERE EventCode=? AND Match=? AND Team=?"
-                    cursor.execute(
-                        deleteString,
-                        (event, d['Match'], d['Team'])
-                    )
-                    cursor.execute(
-                        tempString,
-                        (event, comment)
-                    )
-                    conn.commit()
-                finally:
-                    conn.close()
-
-                return ""
-            elif pitData:
-                d = literal_eval(pitData)
-                values = ""
-                for i, key in enumerate(game.PIT_SCOUT_FIELDS):
-                    if key == "TeamNumber":
-                        continue
-                    values += key + "=" + str(d[key]) + ", "
-                values = values[:-2]
-                cursor.execute(
-                    "INSERT OR IGNORE INTO Teams(TeamNumber) VALUES(?)", (d["TeamNumber"],)
-                )
-                cursor.execute(
-                    "UPDATE Teams SET " + values + " WHERE TeamNumber=?",
-                    (d["TeamNumber"],),
-                )
-            if comment:
-                comments = cursor.execute(
-                    "SELECT Comments FROM Teams WHERE TeamNumber=?", (d["TeamNumber"],)
-                ).fetchone()
-                if comments[0] is None:
-                    cursor.execute(
-                        "UPDATE Teams SET Comments=? WHERE TeamNumber=?", (comment, d["TeamNumber"])
-                    )
-                else:
-                    existing = convertStringToArray(comments[0])
-                    existing.append(comment)
-                    cursor.execute(
-                        "UPDATE Teams SET Comments=? WHERE TeamNumber=?",
-                        (convertArrayToString(existing), d["TeamNumber"]),
-                    )
-                conn.commit()
-                conn.close()
-            else:
-                conn.commit()
-                conn.close()
-        else:
+    # Used by piscout.py to load a CSV file. Returns a description of what happened
+    @cherrypy.expose()
+    def importCSV(self, auth="", file=None):
+        if auth != serverinfo.AUTH:
             raise cherrypy.HTTPError(401, "Error: Not authorized to submit match data")
+        cherrypy.response.headers["Content-Type"] = "text/plain;charset=utf-8"
+        data = file.file.read()
+        try:
+            schedule = scoutforms.read_schedule(data)
+            if schedule:
+                tba.save_schedule(CURRENT_EVENT, schedule)
+                return "%s: schedule saved with %d matches. Load the match data again to check it against this." % (CURRENT_EVENT, len(schedule))
+            imported = scoutforms.read(data, game.season.FORMS, CURRENT_EVENT, game.season.YEAR)
+        except scoutforms.FormError as e:
+            return "NOT IMPORTED, nothing was changed. " + str(e)
+        found = {r["event"] for r in imported.records}
+        schedules = {e: tba.schedule(e) for e in found}
+        teams = {e: tba.teams(e) for e in found}
+        conn = store.connect(self.datapath())
+        try:
+            report = store.save_import(conn, game.season, imported, schedules, teams)
+            self.getEventDetails(conn)
+        finally:
+            conn.close()
+        return "\n".join(report)
+
+    # Used by upload.py to copy events from the local server to the remote one. Gives a list of them all if no event is named
+    @cherrypy.expose()
+    def export(self, auth="", event=""):
+        if auth != serverinfo.AUTH:
+            raise cherrypy.HTTPError(401, "Error: Not authorized to export match data")
+        conn = store.connect(self.datapath())
+        try:
+            if event:
+                return json.dumps(store.export(conn, event)).encode("utf-8")
+            events = [r["EventCode"] for r in conn.execute("SELECT DISTINCT EventCode FROM Records ORDER BY EventCode")]
+            return json.dumps([store.export(conn, e) for e in events]).encode("utf-8")
+        finally:
+            conn.close()
+
+    @cherrypy.expose()
+    def sync(self, auth="", file=None):
+        if auth != serverinfo.AUTH:
+            raise cherrypy.HTTPError(401, "Error: Not authorized to submit match data")
+        conn = store.connect(self.datapath())
+        try:
+            count = store.sync(conn, game.season, json.loads(file.file.read()))
+            self.getEventDetails(conn)
+        except ValueError as e:
+            cherrypy.response.status = 400
+            return str(e)
+        finally:
+            conn.close()
+        return "%d records uploaded" % count
 
     # page fo deleting match data
     @cherrypy.expose()
@@ -1261,15 +1148,13 @@ class ScoutServer(object):
                 raise cherrypy.HTTPError(
                     401, "Not authorized to delete match data. Please log in and try again"
                 )
-        if server.localInstance:
-            with open("deleteQueue.txt", "a+") as file:
-                file.write(str(key) + "\n")
-        conn = sql.connect(self.datapath())
-        conn.row_factory = sql.Row
-        cursor = conn.cursor()
-        cursor.execute("DELETE from ScoutRecords WHERE rowid=?", (key,))
-        conn.commit()
-        conn.close()
+        conn = store.connect(self.datapath())
+        try:
+            store.correct(conn, game.season, key, {store.DELETED: 1})
+        except KeyError:
+            raise cherrypy.HTTPError(404, "That record no longer exists")
+        finally:
+            conn.close()
 
     # Page for editing match data
     @cherrypy.expose()
@@ -1286,35 +1171,46 @@ class ScoutServer(object):
                 )
 
         # If there is data, this is a post and data should be used to update the entry
-        if len(params) > 1:
-            sqlCommand = "UPDATE ScoutRecords SET "
+        if params:
+            current = cursor.execute("SELECT * FROM ScoutRecords WHERE RecordKey=?", (key,)).fetchone()
+            if current is None:
+                raise cherrypy.HTTPError(404, "That record no longer exists")
+            changes = {}
             for name, value in params.items():
-                sqlCommand += name + "=" + (value if value else "NULL") + " , "
-            sqlCommand = sqlCommand[:-2]
-            sqlCommand += "WHERE rowid=" + str(key)
-            cursor.execute(sqlCommand)
-            conn.commit()
-            conn.close()
-            if server.localInstance:
-                with open("editQueue.txt", "a+") as file:
-                    params['key'] = key
-                    file.write(str(params) + "\n")
+                if name not in game.SCOUT_FIELDS:
+                    raise cherrypy.HTTPError(400, "Unknown field " + name)
+                if name in game.NUMERIC_FIELDS:
+                    try:
+                        value = float(value or 0)
+                    except ValueError:
+                        raise cherrypy.HTTPError(400, name + " must be a number")
+                    value = int(value) if value == int(value) else value
+                elif name in game.SCOUT_CHOICES and value and value not in game.SCOUT_CHOICES[name]:
+                    raise cherrypy.HTTPError(400, "%s can't be %s" % (name, value))
+                if value != current[name]:
+                    changes[name] = value
+            if changes:
+                store.correct(conn, game.season, key, changes)
+        conn.close()
 
         # Grab all match data entries from the event, with flagged entries first, then sorted by team, then match
         conn = sql.connect(self.datapath())
         conn.row_factory = sql.Row
         cursor = conn.cursor()
         entries = cursor.execute(
-            "SELECT rowid,* from ScoutRecords WHERE EventCode=? ORDER BY flag DESC, Team ASC, Match ASC",
+            "SELECT RecordKey AS rowid,* from ScoutRecords WHERE EventCode=? ORDER BY flag DESC, Team ASC, Match ASC",
             (getEvent(),),
         ).fetchall()
 
-        if key == "":
-            key = entries[0][0]
+        if not entries:
+            conn.close()
+            raise cherrypy.HTTPError(404, "There is no match data for this event yet")
+        if key not in [e["rowid"] for e in entries]:
+            key = entries[0]["rowid"]
 
         # Grab the currently selected entry
         entry = cursor.execute(
-            "SELECT rowid,* from ScoutRecords WHERE rowid=?", (key,)
+            "SELECT RecordKey AS rowid,* from ScoutRecords WHERE RecordKey=?", (key,)
         ).fetchone()
         events = conn.cursor().execute("SELECT * from Events").fetchall()
         conn.close()
@@ -1326,6 +1222,8 @@ class ScoutServer(object):
             entries=entries,
             entry=entry,
             scout_fields=game.SCOUT_FIELDS,
+            choices=game.SCOUT_CHOICES,
+            numeric=game.NUMERIC_FIELDS,
             events=events,
         )
         return page.render("html", doctype="html")
@@ -1343,39 +1241,15 @@ class ScoutServer(object):
 
         rankings = {}
 
-        # Grab latest rankings and match data from TBA
-        headers = {
-            "X-TBA-Auth-Key": "n8QdCIF7LROZiZFI7ymlX0fshMBL15uAzEkBgtP1JgUpconm2Wf49pjYgbYMstBF"
-        }
-        m = requests.get(
-            "http://www.thebluealliance.com/api/v3/event/{0}/matches".format(
-                getEvent()
-            ),
-            params=headers,
-        )
-        r = requests.get(
-            "http://www.thebluealliance.com/api/v3/event/{0}/rankings".format(
-                getEvent()
-            ),
-            params=headers,
-        )
-        if "feed" in m:
-            raise cherrypy.HTTPError(503, "Unable to retrieve data about this event.")
-        if r.text != "[]":
-            r = r.json()
-        else:
+        # Without a connection these are the last ones saved. With only a schedule, every match is predicted
+        m = tba.matches(getEvent())
+        if not m:
             raise cherrypy.HTTPError(
-                503, "Unable to retrieve rankings data for this event."
-            )
-        if m.text != "[]":
-            m = m.json()
-        else:
-            raise cherrypy.HTTPError(
-                503, "Unable to retrieve match data for this event."
+                503, "There is no match schedule for this event yet. It is saved the first time PiScout has internet after it's published."
             )
 
         # Process current rankings into dict
-        for item in r["rankings"]:
+        for item in tba.rankings(getEvent()):
             rankings[item["team_key"][3:]] = {
                 "rp": round(item["sort_orders"][0] * item["matches_played"], 0),
                 "matchScore": round(item["sort_orders"][1] * item["matches_played"], 0),
@@ -1405,12 +1279,12 @@ class ScoutServer(object):
                     redResult = game.predictScore(getEvent(), redTeams)
                     redRP = redResult["RP1"] + redResult["RP2"] + redResult["RP3"]
                     if blueResult["score"] > redResult["score"]:
-                        blueRP += 3
+                        blueRP += game.season.WIN_RP
                     elif redResult["score"] > blueResult["score"]:
-                        redRP += 3
+                        redRP += game.season.WIN_RP
                     else:
-                        redRP += 1
-                        blueRP += 1
+                        redRP += game.season.TIE_RP
+                        blueRP += game.season.TIE_RP
                     for team in blueTeams:
                         if team not in rankings:
                             rankings[team] = {
@@ -1446,7 +1320,7 @@ class ScoutServer(object):
 
     # Return the path to the database for this event
     def datapath(self):
-        return "data.db"
+        return datapath
 
     # Return the selected event
     def getevent(self):
@@ -1454,127 +1328,37 @@ class ScoutServer(object):
             cherrypy.session["event"] = CURRENT_EVENT
         return cherrypy.session["event"]
 
-    def getTeamsTBA(self):
-        headers = {
-            "X-TBA-Auth-Key": "n8QdCIF7LROZiZFI7ymlX0fshMBL15uAzEkBgtP1JgUpconm2Wf49pjYgbYMstBF"
-        }
-        t = requests.get(
-            "http://www.thebluealliance.com/api/v3/event/{0}/teams/simple".format(
-                getEvent()
-            ),
-            params=headers,
-        )
-        if t.text != "[]":
-            t = t.json()
-        teams = []
-        self.database_exists()
-        conn = sql.connect(self.datapath())
-        conn.row_factory = sql.Row
-        cursor = conn.cursor()
-        for team in t:
-            cursor.execute(
-                "INSERT OR IGNORE INTO Participation VALUES (NULL,?,?)",
-                (team["team_number"], getEvent()),
-            )
+    def database_exists(self):
+        conn = store.connect(datapath)
+        store.setup(conn, game.season)
+        conn.execute("INSERT OR IGNORE INTO Events (EventCode, Name) VALUES (?,?)", (CURRENT_EVENT, CURRENT_EVENT))
         conn.commit()
         conn.close()
 
-
-    def getMatches(self, event, team=""):
-        headers = {
-            "X-TBA-Auth-Key": "n8QdCIF7LROZiZFI7ymlX0fshMBL15uAzEkBgtP1JgUpconm2Wf49pjYgbYMstBF"
-        }
-        try:
-            if team:
-                # request a specific team
-                m = requests.get(
-                    "http://www.thebluealliance.com/api/v3/team/frc{0}/event/{1}/matches".format(
-                        team, event
-                    ),
-                    params=headers,
+    # Fill in the name and dates of events that were added by an import
+    def getEventDetails(self, conn):
+        for row in conn.execute("SELECT EventCode FROM Events WHERE EndDate IS NULL").fetchall():
+            e = tba.details(row["EventCode"])
+            if e:
+                conn.execute(
+                    "UPDATE Events SET Name=?, StartDate=?, EndDate=? WHERE EventCode=?",
+                    (e["name"], e["start_date"], e["end_date"], row["EventCode"]),
                 )
-            else:
-                # get all the matches from this event
-                m = requests.get(
-                    "http://www.thebluealliance.com/api/v3/event/{0}/matches".format(
-                        event
-                    ),
-                    params=headers,
-                )
-            if m.status_code == 400 or m.status_code == 404:
-                raise Exception
-            if m.text != "[]":
-                with open(event + "_matches.json", "w+") as file:
-                    file.write(str(m.text))
-                m = m.json()
-            else:
-                m = []
-        except:
-            try:
-                with open(event + "_matches.json") as matches_data:
-                    m = json.load(matches_data)
-            except:
-                m = []
-        return m
+        conn.commit()
 
-    # Wrapper for requests, ensuring nothing goes terribly wrong
-    # Used to avoid errors when running without internet
-    def get(self, req, params=""):
-        a = None
+    # Adds what The Blue Alliance knows about the current event, so every team has a page before any are scouted
+    def eventUpdated(self):
+        conn = store.connect(self.datapath())
         try:
-            a = requests.get(req, params=params)
-            if a.status_code == 404:
-                raise Exception
-        except:
-            a = "[]"
-        return a
-
-    def database_exists(self):
-        datapath = "data.db"
-        if not os.path.isfile(datapath):
-            # Generate a new database with the tables
-            conn = sql.connect(datapath)
-            cursor = conn.cursor()
-            tableFields = ""
-            for key in game.PIT_SCOUT_FIELDS:
-                if key != "Team":
-                    tableFields += key + " INTEGER, "
-
-            cursor.execute(
-                """CREATE TABLE "Events" ("EventCode" TEXT, "StartDate" TEXT, "EndDate" TEXT, "Name" TEXT, PRIMARY KEY("EventCode"))"""
-            )
-            cursor.execute(
-                """CREATE TABLE "Teams" ("Name" TEXT, "Comments" TEXT, """
-                + tableFields
-                + """ PRIMARY KEY("TeamNumber"))"""
-            )
-            cursor.execute(
-                """CREATE TABLE "Matches" ("EventCode" TEXT, "MatchNumber" INTEGER, PRIMARY KEY("EventCode","MatchNumber"), FOREIGN KEY("EventCode") REFERENCES "Events"("EventCode"))"""
-            )
-            cursor.execute(
-                """CREATE TABLE "Participation" (key INTEGER PRIMARY KEY, "TeamNumber" INTEGER, "EventCode" TEXT, FOREIGN KEY("EventCode") REFERENCES "Events"("EventCode"), FOREIGN KEY("TeamNumber") REFERENCES "Teams"("TeamNumber"))"""
-            )
-            cursor.execute(
-                """CREATE TABLE "Picklist" ( "EventCode" TEXT, "TeamNumber" INTEGER, "List" TEXT, "Rank" INTEGER, PRIMARY KEY("EventCode","TeamNumber"), FOREIGN KEY("EventCode") REFERENCES "Events"("EventCode"))"""
-            )
-
-            tableFields = ""
-            for key in game.SCOUT_FIELDS:
-                tableFields += key + " integer, "
-            tableFields += """"Comment" TEXT, """
-            tableFields += game.getDisplayFieldCreate()
-            cursor.execute(
-                """CREATE TABLE "ScoutRecords" ("EventCode" TEXT, """
-                + tableFields
-                + """ PRIMARY KEY("Match","EventCode","Team"), FOREIGN KEY("EventCode") REFERENCES "Events"("EventCode"), FOREIGN KEY("Team") REFERENCES "Teams"("TeamNumber"))"""
-            )
-
+            self.getEventDetails(conn)
+            store.add_teams(conn, CURRENT_EVENT, tba.teams(CURRENT_EVENT))
+        finally:
             conn.close()
         # END OF CLASS
 
 
 # Execution starts here
-datapath = "data.db"
+datapath = "scouting%d.db" % game.season.YEAR  # each season has its own, so old ones can be opened again
 
 
 # Helper function used in rankings sorting
@@ -1614,7 +1398,7 @@ def getAggregateData(Team="", Event="", Mode=""):
 
     sqlAvgCommandBase = "SELECT "
     sqlMaxCommandBase = "SELECT "
-    columns = {**game.SCOUT_FIELDS, **game.DISPLAY_FIELDS, **game.HIDDEN_DISPLAY_FIELDS}
+    columns = {**game.NUMERIC_FIELDS, **game.DISPLAY_FIELDS, **game.HIDDEN_DISPLAY_FIELDS}
     for key in columns:
         sqlMaxCommandBase += "MAX(" + key + ") AS " + key + ", "
     for key in columns:
@@ -1637,7 +1421,7 @@ def getAggregateData(Team="", Event="", Mode=""):
         )
     elif not Event:
         table = (
-                " FROM (Select * from (SELECT *, row_number() over (partition by Team order by EndDate desc, match desc) as match_rank from ScoutRecords INNER JOIN Events On ScoutRecords.EventCode=Events.EventCode WHERE Flag=0"
+                " FROM (Select * from (SELECT *, row_number() over (partition by Team order by COALESCE(EndDate, '9999') desc, match desc) as match_rank from ScoutRecords INNER JOIN Events On ScoutRecords.EventCode=Events.EventCode WHERE Flag=0"
                 + eventString
                 + teamString
                 + ") where match_rank <= 6)"
@@ -1707,15 +1491,12 @@ def getPitDisplayData(team):
     for key in game.PIT_DISPLAY_FIELDS:
         sqlCommand += key + ", "
     sqlCommand = sqlCommand[:-2]
-    sqlCommand += " FROM Teams WHERE TeamNumber=?"
-    sql_pit = cursor.execute(sqlCommand, (team,)).fetchall()
+    sqlCommand += " FROM PitRecords WHERE TeamNumber=?"
+    sql_pit = cursor.execute(sqlCommand, (team,)).fetchone()
+    conn.close()
     retVal = dict(game.PIT_DISPLAY_FIELDS)
-    if len(sql_pit) and sql_pit[0]["Drivetrain"] != None:
-        for key in retVal:
-            retVal[key] = sql_pit[0][key]
-        retVal["Drivetrain"] = game.Drivetrain(retVal["Drivetrain"]).name
-        retVal["BumpTrench"] = game.BumpTrench(retVal["BumpTrench"]).name
-        retVal["ClimbLevel"] = game.ClimbLevel(retVal["ClimbLevel"]).name
+    if sql_pit:
+        retVal = {key: game.pitValue(key, sql_pit[key]) for key in retVal}
     return retVal
 
 def getMode():
@@ -1784,6 +1565,12 @@ def dict_factory(cursor, row):
     return d
 
 
+def start(config):
+    site = ScoutServer()
+    threading.Thread(target=tba.keep_updated, args=(CURRENT_EVENT, site.eventUpdated), daemon=True).start()
+    cherrypy.quickstart(site, "/", config)
+
+
 def main():
     # Determine which config to launch based on command line args
     try:
@@ -1791,13 +1578,13 @@ def main():
             if sys.argv[1] == "-local":
                 print("Starting local server")
                 server.localInstance = True
-                cherrypy.quickstart(ScoutServer(), "/", localConf)
+                start(localConf)
             else:
                 print("Starting remote server")
-                cherrypy.quickstart(ScoutServer(), "/", remoteConf)
+                start(remoteConf)
         else:
             print("Starting remote server")
-            cherrypy.quickstart(ScoutServer(), "/", remoteConf)
+            start(remoteConf)
     except Exception as e:
         print("Fatal error: ", e.args)
         input("Press any key to exit")
