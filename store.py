@@ -85,8 +85,10 @@ def setup(conn, season):
         CREATE TABLE IF NOT EXISTS Events (EventCode TEXT PRIMARY KEY, StartDate TEXT, EndDate TEXT, Name TEXT);
         CREATE TABLE IF NOT EXISTS Teams (TeamNumber INTEGER PRIMARY KEY, Name TEXT, Comments TEXT);
         CREATE TABLE IF NOT EXISTS Participation (TeamNumber INTEGER, EventCode TEXT, PRIMARY KEY (EventCode, TeamNumber));
-        CREATE TABLE IF NOT EXISTS Picklist (EventCode TEXT, TeamNumber INTEGER, List TEXT, Rank INTEGER, PRIMARY KEY (EventCode, TeamNumber));
-        CREATE TABLE IF NOT EXISTS Picklist2 (EventCode TEXT, TeamNumber INTEGER, List TEXT, Rank INTEGER, PRIMARY KEY (EventCode, TeamNumber));
+        CREATE TABLE IF NOT EXISTS Picklists (
+            Id TEXT PRIMARY KEY, EventCode TEXT, Name TEXT, Weights TEXT, Created REAL, Updated REAL, Deleted INTEGER);
+        CREATE TABLE IF NOT EXISTS PicklistTeams (
+            ListId TEXT, Team INTEGER, Status TEXT, Rank INTEGER, Note TEXT, PRIMARY KEY (ListId, Team));
         CREATE TABLE IF NOT EXISTS Records (
             Id INTEGER PRIMARY KEY, RecordKey TEXT UNIQUE, Kind TEXT, Form TEXT, EventCode TEXT, Match INTEGER, Team INTEGER,
             Robot TEXT, Scouter TEXT, Comment TEXT, Flag INTEGER, Answers TEXT);
@@ -176,8 +178,6 @@ def add_teams(conn, event, teams):
 def _add_team(conn, event, team):
     conn.execute("INSERT OR IGNORE INTO Teams (TeamNumber) VALUES (?)", (team,))
     conn.execute("INSERT OR IGNORE INTO Participation (TeamNumber, EventCode) VALUES (?,?)", (team, event))
-    for picklist in ("Picklist", "Picklist2"):
-        conn.execute("INSERT OR IGNORE INTO %s (EventCode, TeamNumber, List) VALUES (?,?,'Unassigned')" % picklist, (event, team))
 
 
 # ---------------------------------------------------------------- Changes

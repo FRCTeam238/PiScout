@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:py="http://genshi.edgewall.org/"
+      xmlns:xi="http://www.w3.org/2001/XInclude">
+
+	<xi:include href="head.xhtml" />
+	<body>
+	  <xi:include href="header.xhtml" />
+		<link href="./static/css/analysis.css" rel="stylesheet" type="text/css" />
+		<script src="./static/js/analysis.js"></script>
+		<div id="body_bg">
+			<div class="container clearfix">
+				<div id="page_title" align="center">Compare two stats</div>
+				<div id="table_container" class="analysis">
+					<p class="lead">${eventName}: every team on two statistics. Dashed lines mark the middle team on each.</p>
+
+					<form method="get" action="scatter" class="form-inline analysis-controls">
+						<label for="x">Across</label>
+						<select name="x" id="x" class="form-control" onchange="this.form.submit()">
+							<optgroup label="Main statistics">
+								<option py:for="s in main" value="${s}" py:attrs="{'selected': 'selected' if s == x else None}">${pretty(s)}</option>
+							</optgroup>
+							<optgroup label="All others">
+								<option py:for="s in others" value="${s}" py:attrs="{'selected': 'selected' if s == x else None}">${pretty(s)}</option>
+							</optgroup>
+						</select>
+						<label for="y">Up</label>
+						<select name="y" id="y" class="form-control" onchange="this.form.submit()">
+							<optgroup label="Main statistics">
+								<option py:for="s in main" value="${s}" py:attrs="{'selected': 'selected' if s == y else None}">${pretty(s)}</option>
+							</optgroup>
+							<optgroup label="All others">
+								<option py:for="s in others" value="${s}" py:attrs="{'selected': 'selected' if s == y else None}">${pretty(s)}</option>
+							</optgroup>
+						</select>
+						<label for="mode">Show</label>
+						<select name="mode" id="mode" class="form-control" onchange="this.form.submit()">
+							<option value="Averages" py:attrs="{'selected': 'selected' if mode == 'Averages' else None}">Averages at this event</option>
+							<option value="Season" py:attrs="{'selected': 'selected' if mode == 'Season' else None}">Latest matches this season</option>
+						</select>
+						<noscript><button type="submit" class="btn btn-default">Show</button></noscript>
+					</form>
+
+					<py:choose>
+					<p py:when="not rows" class="analysis-empty">There are no scouted matches for this event yet.</p>
+					<py:otherwise>
+					<div class="analysis-controls form-inline">
+						<label for="highlight">Highlight teams</label>
+						<input type="text" id="highlight" class="form-control" placeholder="238, 2067" inputmode="numeric" autocomplete="off" />
+					</div>
+					<div id="scatter-chart" class="chart" data-chart="${chart}"></div>					<p class="analysis-note">Point at a dot, or tap it, to see its team and numbers.</p>
+
+					<h3>The same numbers</h3>
+					<div class="table-responsive">
+					<table class="table table-striped table-hover text-center tablesorter tablesorter-default" id="scatter-table">
+						<thead>
+							<tr>
+								<th class="text-center">Team</th>
+								<th class="text-center">${pretty(x)}</th>
+								<th class="text-center">${pretty(y)}</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr py:for="r in rows" data-team="${r['team']}">
+								<td><a href="team?n=${r['team']}">${r['team']}</a></td>
+								<td>${r['x']}</td>
+								<td>${r['y']}</td>
+							</tr>
+						</tbody>
+					</table>
+					</div>
+					<script>
+					$( document ).ready(function() {
+						$('.tablesorter').tablesorter({sortList: [[1, 1]]});
+					});
+					</script>
+					</py:otherwise>
+					</py:choose>
+				</div>
+			</div>
+			<xi:include href="footer.html"/>
+		</div>
+	  <div id="bottom_border"></div>
+    </body>
+</html>

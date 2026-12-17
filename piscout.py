@@ -59,7 +59,7 @@ def uploadChanges(wake):
     last = None
     while True:
         try:
-            messages = upload.upload()
+            messages = upload.upload() + upload.copyPicklists()
         except requests.RequestException:
             messages = None  # the local server isn't ready
         except Exception as e:

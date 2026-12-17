@@ -77,6 +77,27 @@ def upload(everything=False):
     return messages
 
 
+_copied = None
+
+
+def copyPicklists():
+    """Brings the current event's picklists back from the remote server, where they're edited. Returns a list of messages"""
+    global _copied
+    if not serverinfo.SERVER:
+        return []
+    try:
+        reply = requests.post(serverinfo.SERVER + "/picklistExport", data={"auth": serverinfo.AUTH, "event": CURRENT_EVENT}, timeout=(5, 30))
+        if reply.status_code != 200 or reply.text == _copied:
+            return []
+        count = sum(not item["Deleted"] for item in reply.json())
+    except (requests.RequestException, ValueError, TypeError, KeyError):
+        return []  # no connection, or something else answered. upload() says so when it matters
+    local = requests.post(LOCAL + "/picklistImport", data={"auth": serverinfo.AUTH}, files={"file": ("picklists.json", reply.content)}, timeout=30)
+    local.raise_for_status()
+    _copied = reply.text
+    return ["%s: %d picklist%s copied from %s" % (CURRENT_EVENT, count, "" if count == 1 else "s", serverinfo.SERVER)] if reply.json() else []
+
+
 if __name__ == "__main__":
     try:
         print("\n".join(upload(everything=True)) or "There is nothing to upload.")

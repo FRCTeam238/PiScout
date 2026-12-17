@@ -8,6 +8,9 @@ import threading
 import server
 from event import CURRENT_EVENT
 import gamespecific as game
+import metrics
+import analysis
+import picklists
 import scoutforms
 import store
 import serverinfo
@@ -23,7 +26,7 @@ loader = TemplateLoader(
 )
 
 
-class ScoutServer(object):
+class ScoutServer(picklists.PicklistPages, analysis.AnalysisPages):
     # Make sure that database for current event exists on startup
     def __init__(self):
         self.database_exists()
@@ -57,11 +60,8 @@ class ScoutServer(object):
                 )
                     .fetchall()
             )
-            data = []
-            for i, team in enumerate(teams):
-                averages = getAggregateData(Team=str(team[0]), Mode="Averages")
-                if len(averages):
-                    data.append(averages[0])
+            here = {team[0] for team in teams}
+            data = [row for row in getAggregateData(Mode="Season") if row["Team"] in here]
 
         # Pass off the normal set of columns or columns with the hidden fields depending on authentication
         # if checkAuth(False):
@@ -85,521 +85,6 @@ class ScoutServer(object):
             eventName=eventName[0]["Name"],
             session=cherrypy.session,
             data=data,
-            events=events,
-        )
-        return page.render("html", doctype="html")
-
-    # Page for creating picklist
-    @cherrypy.expose
-    def picklist(self, list="", dnp="", unassigned=""):
-        sessionCheck()
-        if not checkAuth(False):
-            raise cherrypy.HTTPError(
-                401, "Not authorized to view picklist. Please log in and try again."
-            )
-
-        if checkAuth(True):
-            auth = "admin"
-        else:
-            auth = "user"
-
-        if list:
-            conn = sql.connect(self.datapath())
-            conn.row_factory = sql.Row
-            pattern = re.compile(r"team\[\]=(\d*)")
-            pickList = pattern.findall(list)
-            for order, team in enumerate(pickList):
-                sqlCommand = "UPDATE Picklist SET list=?, rank=? WHERE TeamNumber=? AND EventCode=?"
-                conn.cursor().execute(sqlCommand, ("Pick", order + 1, team, getEvent()))
-            conn.commit()
-            conn.close()
-
-        if dnp:
-            conn = sql.connect(self.datapath())
-            conn.row_factory = sql.Row
-            pattern = re.compile(r"team\[\]=(\d*)")
-            dnpList = pattern.findall(dnp)
-            for order, team in enumerate(dnpList):
-                sqlCommand = "UPDATE Picklist SET list=?, rank=? WHERE TeamNumber=? AND EventCode=?"
-                conn.cursor().execute(sqlCommand, ("DNP", order + 1, team, getEvent()))
-            conn.commit()
-            conn.close()
-
-        if unassigned:
-            conn = sql.connect(self.datapath())
-            conn.row_factory = sql.Row
-            pattern = re.compile(r"team\[\]=(\d*)")
-            orderedList = pattern.findall(unassigned)
-            for order, team in enumerate(orderedList):
-                sqlCommand = "UPDATE Picklist SET list=?, rank=? WHERE TeamNumber=? AND EventCode=?"
-                conn.cursor().execute(
-                    sqlCommand, ("Unassigned", order + 1, team, getEvent())
-                )
-            conn.commit()
-            conn.close()
-
-        # This section generates the table of averages
-        conn = sql.connect(self.datapath())
-        conn.row_factory = sql.Row
-        columns = {**game.DISPLAY_FIELDS, **game.HIDDEN_DISPLAY_FIELDS}
-
-        sqlAvgCommandBase = "SELECT "
-        sqlMaxCommandBase = "SELECT "
-        for key in columns:
-            sqlMaxCommandBase += "MAX(" + key + ") AS " + key + ", "
-        for key in columns:
-            sqlAvgCommandBase += "round(AVG(" + key + "),2) AS " + key + ", "
-        sqlMaxCommandBase = sqlMaxCommandBase[:-2]
-        sqlAvgCommandBase = sqlAvgCommandBase[:-2]
-        if getMode() == "Variance":
-            sqlCommandBase = sqlMaxCommandBase
-        else:
-            sqlCommandBase = sqlAvgCommandBase
-        noDefense = " AND Defense=0" if getMode() == "NoDefense" else ""
-        eventString = " AND ScoutRecords.EventCode='" + getEvent() + "'"
-
-        joinString = "ScoutRecords join Picklist on ScoutRecords.Team=Picklist.TeamNumber AND ScoutRecords.EventCode=Picklist.EventCode "
-        listString = " AND LIST='Pick'"
-        table = (
-            " FROM (Select * from (SELECT *, row_number() over (partition by Team order by match desc) as match_rank from "
-            + joinString
-            + "WHERE Flag=0"
-            + eventString
-            + listString
-            + ") where match_rank <= 3)"
-            if getMode() == "Trends"
-            else " FROM " + joinString + "WHERE Flag=0" + eventString + listString
-        )
-        sqlCommand = (
-                sqlCommandBase + table + noDefense + " GROUP BY Team ORDER BY Rank ASC"
-        )
-        pickListData = conn.cursor().execute(sqlCommand).fetchall()
-        if getMode() == "Trends":
-            avgData = (
-                conn.cursor()
-                    .execute(
-                    sqlCommandBase
-                    + " FROM ScoutRecords WHERE Flag=0"
-                    + eventString
-                    + " GROUP BY Team ORDER BY Rank ASC",
-                )
-                    .fetchall()
-            )
-            latestData = pickListData.copy()
-            pickListData = []
-            for i, row in enumerate(latestData):
-                rowData = dict(columns)
-                for key in rowData:
-                    if key == "Team":
-                        rowData[key] = row[key]
-                    else:
-                        rowData[key] = round(row[key] - avgData[i][key], 2)
-                pickListData.append(rowData)
-        if getMode() == "Variance":
-            avgData = (
-                conn.cursor()
-                    .execute(
-                    sqlAvgCommandBase
-                    + " FROM ScoutRecords WHERE Flag=0"
-                    + eventString
-                    + " GROUP BY Team ORDER BY Rank ASC",
-                )
-                    .fetchall()
-            )
-            maxData = pickListData.copy()
-            picklistData = []
-            for i, row in enumerate(maxData):
-                rowData = dict(columns)
-                for key in rowData:
-                    if key == "Team":
-                        rowData[key] = row[key]
-                    else:
-                        rowData[key] = round(row[key] - avgData[i][key], 2)
-                pickListData.append(rowData)
-
-        listString = " AND LIST='DNP'"
-        table = (
-            " FROM (Select * from (SELECT *, row_number() over (partition by Team order by match desc) as match_rank from "
-            + joinString
-            + "WHERE Flag=0"
-            + eventString
-            + listString
-            + ") where match_rank <= 3)"
-            if getMode() == "Trends"
-            else " FROM " + joinString + "WHERE Flag=0" + eventString + listString
-        )
-        sqlCommand = (
-                sqlCommandBase + table + noDefense + " GROUP BY Team ORDER BY Rank ASC"
-        )
-        dnpData = conn.cursor().execute(sqlCommand).fetchall()
-        if getMode() == "Trends":
-            avgData = (
-                conn.cursor()
-                    .execute(
-                    sqlCommandBase
-                    + " FROM ScoutRecords WHERE Flag=0"
-                    + eventString
-                    + " GROUP BY Team ORDER BY Rank ASC",
-                )
-                    .fetchall()
-            )
-            latestData = dnpData.copy()
-            dnpData = []
-            for i, row in enumerate(latestData):
-                rowData = dict(columns)
-                for key in rowData:
-                    if key == "Team":
-                        rowData[key] = row[key]
-                    else:
-                        rowData[key] = round(row[key] - avgData[i][key], 2)
-                dnpData.append(rowData)
-        if getMode() == "Variance":
-            avgData = (
-                conn.cursor()
-                    .execute(
-                    sqlAvgCommandBase
-                    + " FROM ScoutRecords WHERE Flag=0"
-                    + eventString
-                    + " GROUP BY Team ORDER BY Rank ASC",
-                )
-                    .fetchall()
-            )
-            maxData = dnpData.copy()
-            dnpData = []
-            for i, row in enumerate(maxData):
-                rowData = dict(columns)
-                for key in rowData:
-                    if key == "Team":
-                        rowData[key] = row[key]
-                    else:
-                        rowData[key] = round(row[key] - avgData[i][key], 2)
-                dnpData.append(rowData)
-
-        listString = " AND LIST='Unassigned'"
-        table = (
-            " FROM (Select * from (SELECT *, row_number() over (partition by Team order by match desc) as match_rank from "
-            + joinString
-            + "WHERE Flag=0"
-            + eventString
-            + listString
-            + ") where match_rank <= 3)"
-            if getMode() == "Trends"
-            else " FROM " + joinString + "WHERE Flag=0" + eventString + listString
-        )
-        sqlCommand = (
-                sqlCommandBase + table + noDefense + " GROUP BY Team ORDER BY Rank ASC"
-        )
-        teamData = conn.cursor().execute(sqlCommand).fetchall()
-        if getMode() == "Trends":
-            avgData = (
-                conn.cursor()
-                    .execute(
-                    sqlCommandBase
-                    + " FROM ScoutRecords WHERE Flag=0"
-                    + eventString
-                    + " GROUP BY Team ORDER BY Rank ASC",
-                )
-                    .fetchall()
-            )
-            latestData = teamData.copy()
-            teamData = []
-            for i, row in enumerate(latestData):
-                rowData = dict(columns)
-                for key in rowData:
-                    if key == "Team":
-                        rowData[key] = row[key]
-                    else:
-                        rowData[key] = round(row[key] - avgData[i][key], 2)
-                teamData.append(rowData)
-        if getMode() == "Variance":
-            avgData = (
-                conn.cursor()
-                    .execute(
-                    sqlAvgCommandBase
-                    + " FROM ScoutRecords WHERE Flag=0"
-                    + eventString
-                    + " GROUP BY Team ORDER BY Rank ASC",
-                )
-                    .fetchall()
-            )
-            maxData = teamData.copy()
-            teamData = []
-            for i, row in enumerate(maxData):
-                rowData = dict(columns)
-                for key in rowData:
-                    if key == "Team":
-                        rowData[key] = row[key]
-                    else:
-                        rowData[key] = round(row[key] - avgData[i][key], 2)
-                teamData.append(rowData)
-
-        events = conn.cursor().execute("SELECT * from Events").fetchall()
-        conn.close()
-        tmpl = loader.load("picklist.xhtml")
-        page = tmpl.generate(
-            columns=columns,
-            session=cherrypy.session,
-            teams=teamData,
-            dnp=dnpData,
-            picklist=pickListData,
-            auth=auth,
-            events=events,
-        )
-        return page.render("html", doctype="html")
-
-    @cherrypy.expose
-    def picklist2(self, list="", dnp="", unassigned=""):
-        sessionCheck()
-        if not checkAuth(False):
-            raise cherrypy.HTTPError(
-                401, "Not authorized to view picklist. Please log in and try again."
-            )
-
-        if checkAuth(True):
-            auth = "admin"
-        else:
-            auth = "user"
-
-        if list:
-            conn = sql.connect(self.datapath())
-            conn.row_factory = sql.Row
-            pattern = re.compile(r"team\[\]=(\d*)")
-            pickList = pattern.findall(list)
-            for order, team in enumerate(pickList):
-                sqlCommand = "UPDATE Picklist2 SET list=?, rank=? WHERE TeamNumber=? AND EventCode=?"
-                conn.cursor().execute(sqlCommand, ("Pick", order + 1, team, getEvent()))
-            conn.commit()
-            conn.close()
-
-        if dnp:
-            conn = sql.connect(self.datapath())
-            conn.row_factory = sql.Row
-            pattern = re.compile(r"team\[\]=(\d*)")
-            dnpList = pattern.findall(dnp)
-            for order, team in enumerate(dnpList):
-                sqlCommand = "UPDATE Picklist2 SET list=?, rank=? WHERE TeamNumber=? AND EventCode=?"
-                conn.cursor().execute(sqlCommand, ("DNP", order + 1, team, getEvent()))
-            conn.commit()
-            conn.close()
-
-        if unassigned:
-            conn = sql.connect(self.datapath())
-            conn.row_factory = sql.Row
-            pattern = re.compile(r"team\[\]=(\d*)")
-            orderedList = pattern.findall(unassigned)
-            for order, team in enumerate(orderedList):
-                sqlCommand = "UPDATE Picklist2 SET list=?, rank=? WHERE TeamNumber=? AND EventCode=?"
-                conn.cursor().execute(
-                    sqlCommand, ("Unassigned", order + 1, team, getEvent())
-                )
-            conn.commit()
-            conn.close()
-
-        # This section generates the table of averages
-        conn = sql.connect(self.datapath())
-        conn.row_factory = sql.Row
-        columns = {**game.DISPLAY_FIELDS, **game.HIDDEN_DISPLAY_FIELDS}
-
-        sqlAvgCommandBase = "SELECT "
-        sqlMaxCommandBase = "SELECT "
-        for key in columns:
-            sqlMaxCommandBase += "MAX(" + key + ") AS " + key + ", "
-        for key in columns:
-            sqlAvgCommandBase += "round(AVG(" + key + "),2) AS " + key + ", "
-        sqlMaxCommandBase = sqlMaxCommandBase[:-2]
-        sqlAvgCommandBase = sqlAvgCommandBase[:-2]
-        if getMode() == "Variance":
-            sqlCommandBase = sqlMaxCommandBase
-        else:
-            sqlCommandBase = sqlAvgCommandBase
-        noDefense = " AND Defense=0" if getMode() == "NoDefense" else ""
-        eventString = " AND ScoutRecords.EventCode='" + getEvent() + "'"
-
-        joinString = "ScoutRecords join Picklist2 on ScoutRecords.Team=Picklist2.TeamNumber AND ScoutRecords.EventCode=Picklist2.EventCode "
-        listString = " AND LIST='Pick'"
-        table = (
-            " FROM (Select * from (SELECT *, row_number() over (partition by Team order by match desc) as match_rank from "
-            + joinString
-            + "WHERE Flag=0"
-            + eventString
-            + listString
-            + ") where match_rank <= 3)"
-            if getMode() == "Trends"
-            else " FROM " + joinString + "WHERE Flag=0" + eventString + listString
-        )
-        sqlCommand = (
-                sqlCommandBase + table + noDefense + " GROUP BY Team ORDER BY Rank ASC"
-        )
-        pickListData = conn.cursor().execute(sqlCommand).fetchall()
-        if getMode() == "Trends":
-            avgData = (
-                conn.cursor()
-                    .execute(
-                    sqlCommandBase
-                    + " FROM ScoutRecords WHERE Flag=0"
-                    + eventString
-                    + " GROUP BY Team ORDER BY Rank ASC",
-                )
-                    .fetchall()
-            )
-            latestData = pickListData.copy()
-            pickListData = []
-            for i, row in enumerate(latestData):
-                rowData = dict(columns)
-                for key in rowData:
-                    if key == "Team":
-                        rowData[key] = row[key]
-                    else:
-                        rowData[key] = round(row[key] - avgData[i][key], 2)
-                pickListData.append(rowData)
-        if getMode() == "Variance":
-            avgData = (
-                conn.cursor()
-                    .execute(
-                    sqlAvgCommandBase
-                    + " FROM ScoutRecords WHERE Flag=0"
-                    + eventString
-                    + " GROUP BY Team ORDER BY Rank ASC",
-                )
-                    .fetchall()
-            )
-            maxData = pickListData.copy()
-            picklistData = []
-            for i, row in enumerate(maxData):
-                rowData = dict(columns)
-                for key in rowData:
-                    if key == "Team":
-                        rowData[key] = row[key]
-                    else:
-                        rowData[key] = round(row[key] - avgData[i][key], 2)
-                pickListData.append(rowData)
-
-        listString = " AND LIST='DNP'"
-        table = (
-            " FROM (Select * from (SELECT *, row_number() over (partition by Team order by match desc) as match_rank from "
-            + joinString
-            + "WHERE Flag=0"
-            + eventString
-            + listString
-            + ") where match_rank <= 3)"
-            if getMode() == "Trends"
-            else " FROM " + joinString + "WHERE Flag=0" + eventString + listString
-        )
-        sqlCommand = (
-                sqlCommandBase + table + noDefense + " GROUP BY Team ORDER BY Rank ASC"
-        )
-        dnpData = conn.cursor().execute(sqlCommand).fetchall()
-        if getMode() == "Trends":
-            avgData = (
-                conn.cursor()
-                    .execute(
-                    sqlCommandBase
-                    + " FROM ScoutRecords WHERE Flag=0"
-                    + eventString
-                    + " GROUP BY Team ORDER BY Rank ASC",
-                )
-                    .fetchall()
-            )
-            latestData = dnpData.copy()
-            dnpData = []
-            for i, row in enumerate(latestData):
-                rowData = dict(columns)
-                for key in rowData:
-                    if key == "Team":
-                        rowData[key] = row[key]
-                    else:
-                        rowData[key] = round(row[key] - avgData[i][key], 2)
-                dnpData.append(rowData)
-        if getMode() == "Variance":
-            avgData = (
-                conn.cursor()
-                    .execute(
-                    sqlAvgCommandBase
-                    + " FROM ScoutRecords WHERE Flag=0"
-                    + eventString
-                    + " GROUP BY Team ORDER BY Rank ASC",
-                )
-                    .fetchall()
-            )
-            maxData = dnpData.copy()
-            dnpData = []
-            for i, row in enumerate(maxData):
-                rowData = dict(columns)
-                for key in rowData:
-                    if key == "Team":
-                        rowData[key] = row[key]
-                    else:
-                        rowData[key] = round(row[key] - avgData[i][key], 2)
-                dnpData.append(rowData)
-
-        listString = " AND LIST='Unassigned'"
-        table = (
-            " FROM (Select * from (SELECT *, row_number() over (partition by Team order by match desc) as match_rank from "
-            + joinString
-            + "WHERE Flag=0"
-            + eventString
-            + listString
-            + ") where match_rank <= 3)"
-            if getMode() == "Trends"
-            else " FROM " + joinString + "WHERE Flag=0" + eventString + listString
-        )
-        sqlCommand = (
-                sqlCommandBase + table + noDefense + " GROUP BY Team ORDER BY Rank ASC"
-        )
-        teamData = conn.cursor().execute(sqlCommand).fetchall()
-        if getMode() == "Trends":
-            avgData = (
-                conn.cursor()
-                    .execute(
-                    sqlCommandBase
-                    + " FROM ScoutRecords WHERE Flag=0"
-                    + eventString
-                    + " GROUP BY Team ORDER BY Rank ASC",
-                )
-                    .fetchall()
-            )
-            latestData = teamData.copy()
-            teamData = []
-            for i, row in enumerate(latestData):
-                rowData = dict(columns)
-                for key in rowData:
-                    if key == "Team":
-                        rowData[key] = row[key]
-                    else:
-                        rowData[key] = round(row[key] - avgData[i][key], 2)
-                teamData.append(rowData)
-        if getMode() == "Variance":
-            avgData = (
-                conn.cursor()
-                    .execute(
-                    sqlAvgCommandBase
-                    + " FROM ScoutRecords WHERE Flag=0"
-                    + eventString
-                    + " GROUP BY Team ORDER BY Rank ASC",
-                )
-                    .fetchall()
-            )
-            maxData = teamData.copy()
-            teamData = []
-            for i, row in enumerate(maxData):
-                rowData = dict(columns)
-                for key in rowData:
-                    if key == "Team":
-                        rowData[key] = row[key]
-                    else:
-                        rowData[key] = round(row[key] - avgData[i][key], 2)
-                teamData.append(rowData)
-
-        events = conn.cursor().execute("SELECT * from Events").fetchall()
-        conn.close()
-        tmpl = loader.load("picklist2.xhtml")
-        page = tmpl.generate(
-            columns=columns,
-            session=cherrypy.session,
-            teams=teamData,
-            dnp=dnpData,
-            picklist=pickListData,
-            auth=auth,
             events=events,
         )
         return page.render("html", doctype="html")
@@ -796,6 +281,8 @@ class ScoutServer(object):
             stat2 = ""
         if not stat1:
             stat1 = list(game.CHART_FIELDS)[1]
+        if stat1 not in game.CHART_FIELDS or (stat2 and stat2 not in game.CHART_FIELDS):
+            raise cherrypy.HTTPError(400, "That statistic isn't available on this chart")
 
         averages = []
         conn = sql.connect(self.datapath())
@@ -825,34 +312,17 @@ class ScoutServer(object):
             if not n:
                 continue
             entries = cursor.execute(
-                "SELECT * FROM ScoutRecords WHERE Team=? AND EventCode=? ORDER BY Match ASC",
+                "SELECT * FROM ScoutRecords WHERE Team=? AND EventCode=? AND Flag=0 ORDER BY Match ASC",
                 (n, getEvent()),
             ).fetchall()
 
             for index, e in enumerate(entries):
-                if not isinstance(e, tuple):
-                    dp = game.generateChartData(e)
-
-                    for key, val in dp.items():
-                        dp[key] = round(val, 2)
-                    if not e["Flag"]:
-                        if len(dataset) < (index + 1):
-                            if stat2:
-                                dataPoint = {
-                                    "match": (index + 1),
-                                    "team" + n + "stat1": dp[stat1],
-                                    "team" + n + "stat2": dp[stat2],
-                                }
-                            else:
-                                dataPoint = {
-                                    "match": (index + 1),
-                                    "team" + n + "stat1": dp[stat1],
-                                }
-                            dataset.append(dataPoint)
-                        else:
-                            dataset[index]["team" + n + "stat1"] = dp[stat1]
-                            if stat2:
-                                dataset[index]["team" + n + "stat2"] = dp[stat2]
+                dp = game.generateChartData(e)
+                if len(dataset) <= index:
+                    dataset.append({"match": index + 1})
+                dataset[index]["team" + n + "stat1"] = round(dp[stat1], 2)
+                if stat2:
+                    dataset[index]["team" + n + "stat2"] = round(dp[stat2], 2)
 
         events = conn.cursor().execute("SELECT * from Events").fetchall()
         conn.close()
@@ -958,8 +428,9 @@ class ScoutServer(object):
             redData.append(teamData)
 
         # Predict scores
-        blue_score = game.predictScore(getEvent(), numsBlue, level)["score"]
-        red_score = game.predictScore(getEvent(), numsRed, level)["score"]
+        predict = game.predictor(getEvent())
+        blue_score = predict(numsBlue)["score"]
+        red_score = predict(numsRed)["score"]
         blue_score = int(blue_score)
         red_score = int(red_score)
 
@@ -1004,6 +475,7 @@ class ScoutServer(object):
                 match["value"] += 3000
 
         m = sorted(m, key=lambda k: k["value"])
+        predict = game.predictor(getEvent())
 
         # For each match, generate a row in the table
         for match in m:
@@ -1027,13 +499,13 @@ class ScoutServer(object):
                 match["alliances"]["blue"]["team_keys"][1][3:],
                 match["alliances"]["blue"]["team_keys"][2][3:],
             ]
-            match["bluePredict"] = game.predictScore(getEvent(), blueTeams, level)
+            match["bluePredict"] = predict(blueTeams)
             redTeams = [
                 match["alliances"]["red"]["team_keys"][0][3:],
                 match["alliances"]["red"]["team_keys"][1][3:],
                 match["alliances"]["red"]["team_keys"][2][3:],
             ]
-            match["redPredict"] = game.predictScore(getEvent(), redTeams, level)
+            match["redPredict"] = predict(redTeams)
 
         conn = sql.connect(self.datapath())
         conn.row_factory = sql.Row
@@ -1260,6 +732,7 @@ class ScoutServer(object):
             }
 
         # Iterate through all matches
+        predict = game.predictor(getEvent())
         for match in m:
             if match["comp_level"] == "qm":
                 # Un-played matches show a score of -1. Predict the outcome
@@ -1269,14 +742,14 @@ class ScoutServer(object):
                         match["alliances"]["blue"]["team_keys"][1][3:],
                         match["alliances"]["blue"]["team_keys"][2][3:],
                     ]
-                    blueResult = game.predictScore(getEvent(), blueTeams)
+                    blueResult = predict(blueTeams)
                     blueRP = blueResult["RP1"] + blueResult["RP2"] + blueResult["RP3"]
                     redTeams = [
                         match["alliances"]["red"]["team_keys"][0][3:],
                         match["alliances"]["red"]["team_keys"][1][3:],
                         match["alliances"]["red"]["team_keys"][2][3:],
                     ]
-                    redResult = game.predictScore(getEvent(), redTeams)
+                    redResult = predict(redTeams)
                     redRP = redResult["RP1"] + redResult["RP2"] + redResult["RP3"]
                     if blueResult["score"] > redResult["score"]:
                         blueRP += game.season.WIN_RP
@@ -1383,104 +856,18 @@ def checkAuth(AdminRequired):
             return False
     else:
         if AdminRequired:
-            return cherrypy.session["admin"] == serverinfo.ADMIN
+            return cherrypy.session.get("admin") == serverinfo.ADMIN
         else:
-            return cherrypy.session["auth"] == serverinfo.AUTH
+            return cherrypy.session.get("auth") == serverinfo.AUTH
 
 
+# Statistics for each team, as a list of dicts. Without an event, this is the team's latest matches at any event
 def getAggregateData(Team="", Event="", Mode=""):
-    # This section grabs the averages data from the database to hand to the webpage
-    conn = sql.connect(datapath)
-    conn.row_factory = dict_factory
-
-    if Mode == "":
-        Mode = getMode()
-
-    sqlAvgCommandBase = "SELECT "
-    sqlMaxCommandBase = "SELECT "
-    columns = {**game.NUMERIC_FIELDS, **game.DISPLAY_FIELDS, **game.HIDDEN_DISPLAY_FIELDS}
-    for key in columns:
-        sqlMaxCommandBase += "MAX(" + key + ") AS " + key + ", "
-    for key in columns:
-        sqlAvgCommandBase += "round(AVG(" + key + "),2) AS " + key + ", "
-    sqlMaxCommandBase = sqlMaxCommandBase[:-2]
-    sqlAvgCommandBase = sqlAvgCommandBase[:-2]
-    if Mode == "Variance":
-        sqlCommandBase = sqlMaxCommandBase
-    else:
-        sqlCommandBase = sqlAvgCommandBase
-    noDefense = " AND Defense=0" if Mode == "NoDefense" else ""
-    teamString = (" AND Team=" + Team) if Team else ""
-    eventString = (" AND EventCode='" + Event + "'") if Event else ""
-    if Mode == "Trends":
-        table = (
-                " FROM (Select * from (SELECT *, row_number() over (partition by Team order by match desc) as match_rank from ScoutRecords WHERE Flag=0"
-                + eventString
-                + teamString
-                + ") where match_rank <= 3)"
-        )
-    elif not Event:
-        table = (
-                " FROM (Select * from (SELECT *, row_number() over (partition by Team order by COALESCE(EndDate, '9999') desc, match desc) as match_rank from ScoutRecords INNER JOIN Events On ScoutRecords.EventCode=Events.EventCode WHERE Flag=0"
-                + eventString
-                + teamString
-                + ") where match_rank <= 6)"
-        )
-    else:
-        table = " FROM ScoutRecords WHERE Flag=0" + eventString + teamString
-    sqlCommand = (
-            sqlCommandBase + table + noDefense + " GROUP BY Team ORDER BY Team DESC"
-    )
-    data = conn.cursor().execute(sqlCommand).fetchall()
-    if Mode == "Trends":
-        avgData = (
-            conn.cursor()
-                .execute(
-                sqlCommandBase
-                + " FROM ScoutRecords WHERE Flag=0"
-                + eventString
-                + " GROUP BY Team ORDER BY Team DESC",
-            )
-                .fetchall()
-        )
-        latestData = data.copy()
-        data = []
-        for i, row in enumerate(latestData):
-            rowData = dict(columns)
-            for key in rowData:
-                if key == "Team":
-                    rowData[key] = row[key]
-                else:
-                    rowData[key] = round(row[key] - avgData[i][key], 2)
-            data.append(rowData)
-    if Mode == "Variance":
-        avgData = (
-            conn.cursor()
-                .execute(
-                sqlAvgCommandBase
-                + " FROM ScoutRecords WHERE Flag=0"
-                + eventString
-                + " GROUP BY Team ORDER BY Team DESC",
-            )
-                .fetchall()
-        )
-        maxData = data.copy()
-        data = []
-        for i, row in enumerate(maxData):
-            rowData = dict(columns)
-            for key in rowData:
-                if key == "Team":
-                    rowData[key] = row[key]
-                else:
-                    rowData[key] = round(row[key] - avgData[i][key], 2)
-            data.append(rowData)
-    conn.close()
-    # for team in data:
-    #     team["FirstP"] = (
-    #         team["CargoPoints"] * prop.FIRST_CARGO_POINTS
-    #         + team["Hangar"] * prop.FIRST_HANGAR
-    #     )
-    return data
+    conn = store.connect(datapath)
+    try:
+        return metrics.summary(conn, {**game.NUMERIC_FIELDS, **game.DISPLAY_FIELDS}, Event, Team, Mode or getMode())
+    finally:
+        conn.close()
 
 
 def getPitDisplayData(team):
