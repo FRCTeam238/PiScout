@@ -442,13 +442,13 @@ class ScoutServer(object):
         if getMode() == "Trends":
             avgData = (
                 conn.cursor()
-                .execute(
+                    .execute(
                     sqlCommandBase
                     + " FROM ScoutRecords WHERE Flag=0"
                     + eventString
                     + " GROUP BY Team ORDER BY Rank ASC",
                 )
-                .fetchall()
+                    .fetchall()
             )
             latestData = pickListData.copy()
             pickListData = []
@@ -463,13 +463,13 @@ class ScoutServer(object):
         if getMode() == "Variance":
             avgData = (
                 conn.cursor()
-                .execute(
+                    .execute(
                     sqlAvgCommandBase
                     + " FROM ScoutRecords WHERE Flag=0"
                     + eventString
                     + " GROUP BY Team ORDER BY Rank ASC",
                 )
-                .fetchall()
+                    .fetchall()
             )
             maxData = pickListData.copy()
             picklistData = []
@@ -500,13 +500,13 @@ class ScoutServer(object):
         if getMode() == "Trends":
             avgData = (
                 conn.cursor()
-                .execute(
+                    .execute(
                     sqlCommandBase
                     + " FROM ScoutRecords WHERE Flag=0"
                     + eventString
                     + " GROUP BY Team ORDER BY Rank ASC",
                 )
-                .fetchall()
+                    .fetchall()
             )
             latestData = dnpData.copy()
             dnpData = []
@@ -521,13 +521,13 @@ class ScoutServer(object):
         if getMode() == "Variance":
             avgData = (
                 conn.cursor()
-                .execute(
+                    .execute(
                     sqlAvgCommandBase
                     + " FROM ScoutRecords WHERE Flag=0"
                     + eventString
                     + " GROUP BY Team ORDER BY Rank ASC",
                 )
-                .fetchall()
+                    .fetchall()
             )
             maxData = dnpData.copy()
             dnpData = []
@@ -558,13 +558,13 @@ class ScoutServer(object):
         if getMode() == "Trends":
             avgData = (
                 conn.cursor()
-                .execute(
+                    .execute(
                     sqlCommandBase
                     + " FROM ScoutRecords WHERE Flag=0"
                     + eventString
                     + " GROUP BY Team ORDER BY Rank ASC",
                 )
-                .fetchall()
+                    .fetchall()
             )
             latestData = teamData.copy()
             teamData = []
@@ -579,13 +579,13 @@ class ScoutServer(object):
         if getMode() == "Variance":
             avgData = (
                 conn.cursor()
-                .execute(
+                    .execute(
                     sqlAvgCommandBase
                     + " FROM ScoutRecords WHERE Flag=0"
                     + eventString
                     + " GROUP BY Team ORDER BY Rank ASC",
                 )
-                .fetchall()
+                    .fetchall()
             )
             maxData = teamData.copy()
             teamData = []
@@ -1185,6 +1185,8 @@ class ScoutServer(object):
                     "INSERT OR IGNORE INTO Picklist(EventCode,TeamNumber,List) VALUES(?,?,?)",
                     (event, (d["Team"]), "Unassigned"),
                 )
+                tempString = "INSERT INTO ScoutRecords VALUES (?," + ",".join([str(a) for a in d.values()])
+                tempString += ",?)"
                 cursor.execute(
                     "INSERT OR IGNORE INTO Picklist2(EventCode,TeamNumber,List) VALUES(?,?,?)",
                     (event, (d["Team"]), "Unassigned"),
