@@ -920,7 +920,8 @@ localConf = {
         "tools.sessions.on": True,
         "tools.staticdir.root": os.path.abspath(os.getcwd()),
     },
-    "/static": {"tools.staticdir.on": True, "tools.staticdir.dir": "./web/static"},
+    # Browsers check for a newer copy each time, so an update reaches phones that already have the page
+    "/static": {"tools.staticdir.on": True, "tools.staticdir.dir": "./web/static", "tools.expires.on": True, "tools.expires.secs": 0, "tools.expires.force": True},
     "/favicon.ico": {
         "tools.staticfile.on": True,
         "tools.staticfile.filename": os.path.abspath(os.getcwd())
@@ -935,7 +936,8 @@ remoteConf = {
         "tools.sessions.on": True,
         "tools.staticdir.root": os.path.abspath(os.getcwd()),
     },
-    "/static": {"tools.staticdir.on": True, "tools.staticdir.dir": "./web/static"},
+    # Browsers check for a newer copy each time, so an update reaches phones that already have the page
+    "/static": {"tools.staticdir.on": True, "tools.staticdir.dir": "./web/static", "tools.expires.on": True, "tools.expires.secs": 0, "tools.expires.force": True},
     "/favicon.ico": {
         "tools.staticfile.on": True,
         "tools.staticfile.filename": os.path.abspath(os.getcwd())

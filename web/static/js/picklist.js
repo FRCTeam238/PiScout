@@ -5,7 +5,14 @@ $(document).ready(function () {
 	var updated = String(list.attr('data-updated'));
 	var busy = 0; // changes being saved, or a drag in progress
 
-	$('.unranked').tablesorter();
+	// The other teams can be sorted by any statistic, best first. The drop hint stays at the bottom.
+	var others = $('table.unranked');
+	var teamColumn = others.find('thead th').filter(function () { return $(this).text().trim() === 'Team'; }).index();
+	var headers = {};
+	headers[teamColumn] = { sortInitialOrder: 'asc' };
+	others.tablesorter({ sortInitialOrder: 'desc', headers: headers }).on('sortEnd', function () {
+		$(this).children('tbody').append($(this).find('tbody > .placeholder'));
+	});
 	if (list.attr('data-editable')) edit();
 
 	// Show other people's changes, but not while this person is in the middle of one
@@ -103,6 +110,7 @@ $(document).ready(function () {
 		var cell = row.children('.rank');
 		if (ranked && !cell.length) $('<td class="rank"></td>').insertAfter(row.children('.picklist-buttons'));
 		if (!ranked) cell.remove();
-		row.closest('table').trigger('update');
+		// The sorter keeps its own copy of the rows, so tell it about teams leaving as well as arriving
+		others.trigger('update');
 	}
 });
