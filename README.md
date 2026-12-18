@@ -67,6 +67,20 @@ A new question is stored and can be edited straight away. To show it elsewhere, 
 
 Each season has its own database, such as `scouting2026.db`. To look at an old season, set `event.py` to one of its events and restart.
 
+## Trying changes on your own computer
+`python devserver.py` runs two copies side by side, to try picklists and other pages without touching anything real:
+
+- **Cloud copy** at http://127.0.0.1:8100, where picklists are edited.
+- **Pit copy** at http://127.0.0.1:8101, which shows the cloud copy's picklists a few seconds after they change and can't edit them.
+
+They use copies of this season's database, kept in the `dev` folder between runs, and never upload anything.
+
+- `--sample` makes up teams and matches instead, if you don't have a database. It needs no internet.
+- `--as viewer` shows the cloud copy as someone with the team password sees it, for example on a phone. Also `--as guest` for not logged in, or `--as login` to use the login form. The default is admin.
+- `--fresh` starts again from new copies, which throws away their picklists.
+
+Pages and templates update when you reload. Restart after changing Python code.
+
 ## Tests
 These check every season folder, so run them after changing one.
 

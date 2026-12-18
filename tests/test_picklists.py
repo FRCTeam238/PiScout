@@ -180,3 +180,23 @@ class EverySeasonTest(unittest.TestCase):
 
         for field in picklists._weightable():
             self.assertIn(field, {**game.NUMERIC_FIELDS, **game.DISPLAY_FIELDS}, field)
+
+
+class SampleDataTest(InFolder):
+    """devserver.py --sample makes up data from each season's form"""
+
+    def test_every_season(self):
+        import devserver
+        import seasons
+
+        folder = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "seasons")
+        for name in sorted(os.listdir(folder)):
+            if not name.startswith("y"):
+                continue
+            with self.subTest(name):
+                one = seasons.load(name[1:])
+                devserver.make_sample(name + ".db", one, name[1:] + "dev")
+                conn = store.connect(name + ".db")
+                count, flagged, teams = conn.execute("SELECT COUNT(*), SUM(Flag), COUNT(DISTINCT Team) FROM ScoutRecords").fetchone()
+                conn.close()
+                self.assertEqual((count, flagged, teams), (devserver.MATCHES * 6, 0, devserver.TEAMS))

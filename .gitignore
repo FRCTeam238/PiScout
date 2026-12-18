@@ -20,3 +20,6 @@ pitQueue.txt
 
 # QRScout configs are part of each season
 !seasons/**/*.json
+
+# Copies made by devserver.py
+dev/
