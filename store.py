@@ -13,6 +13,8 @@ import sqlite3
 import time
 import uuid
 
+import review
+
 DELETED = "_deleted"
 NOTHING = ("", "No", "NoAttempt", "NoCard")
 
@@ -157,6 +159,7 @@ def rebuild(conn, season, event):
         row.update(season.metrics(row))
         row["RecordKey"] = r["RecordKey"]
         _insert(conn, "ScoutRecords", row)
+    review.refresh(conn, event)
 
     # Pit data belongs to the team, so the newest entry from any event this season is the one shown
     conn.execute("DELETE FROM PitRecords")
@@ -246,6 +249,9 @@ def save_import(conn, season, imported, schedules=None, teams=None):
                 for team in sorted(t for t, count in entries.items() if t not in attending and count >= 3):
                     report.append("team %d isn't on the saved team list, but has %d matches so they were kept" % (team, entries[team]))
             report.append("%s: %d %s records saved (there were %d before)" % (event, len(records), kind, before))
+            held = conn.execute("SELECT COUNT(*) FROM ScoutRecords WHERE EventCode=? AND Flag=?", (event, review.OFF)).fetchone()[0]
+            if kind == "match" and held:
+                report.append("%s: %d records don't count yet, because the alliance's score is far from the official one. See Check records on the website" % (event, held))
             if len(records) < before:
                 report.append("CHECK: that is fewer than before. Was this an older file?")
             lost = conn.execute(

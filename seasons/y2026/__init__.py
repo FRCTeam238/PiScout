@@ -193,6 +193,22 @@ def metrics(row):
     }
 
 
+def disagreements(record, official, robot):
+    """
+    [(question, what was scouted, what was official)] that differ for one robot, for the Check records page.
+    official is The Blue Alliance's score breakdown for the alliance, where robots are numbered from 1.
+    """
+    found = []
+    auto = official.get("autoTowerRobot%d" % robot)
+    if auto and (auto != "None") != (record["AutoClimb"] == "Climbed"):
+        found.append(("Auto climb", record["AutoClimb"] or "Blank", "No climb" if auto == "None" else "Climbed"))
+    end = official.get("endGameTowerRobot%d" % robot)
+    level = {"Level1": "L1", "Level2": "L2", "Level3": "L3"}.get(end)
+    if end and level != (record["ClimbLevel"] if record["ClimbLevel"] in CLIMB_POINTS else None):
+        found.append(("Climb level", record["ClimbLevel"] or "Blank", level or "No climb"))
+    return found
+
+
 def thresholds(event):
     code = event[4:].rstrip("0123456789")  # necmp1 and necmp2 are divisions of necmp
     if code in CHAMPIONSHIP_DIVISIONS:

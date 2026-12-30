@@ -37,7 +37,7 @@
 			<h2>Match by match</h2>
 			<div class="card"><div id="chartdiv" data-chart="${chartData}" data-lines="${chartLines}" data-title="Match"></div></div>
 			<h2>What scouts recorded</h2>
-			<p py:if="any(m['Flag'] for m in matches)" class="subtitle">Matches that are crossed out are flagged, and don't count towards the statistics.</p>
+			<p py:if="any(m['Flag'] for m in matches)" class="subtitle">Matches that are crossed out don't count towards the statistics. Either someone flagged them, or they don't match the official results.<py:if test="viewer"> See <a href="/review">Check records</a>.</py:if></p>
 			<div class="table-responsive">
 				<table class="table text-center pinned team_table">
 					<thead>
@@ -57,7 +57,7 @@
 							<td py:if="viewer" class="comment">${entry['Comment']}</td>
 							<td py:if="viewer" class="actions">
 								<a href="/edit?key=${entry['Key']}" class="btn btn-xs btn-default">Edit</a>
-								<button py:if="admin" type="button" class="btn btn-xs btn-default" data-match="${entry['Match']}" data-flag="${entry['Flag']}" title="${'Count this match again' if entry['Flag'] else 'Leave this match out of the statistics'}">${'Unflag' if entry['Flag'] else 'Flag'}</button>
+								<button py:if="admin" type="button" class="btn btn-xs btn-default" data-match="${entry['Match']}" data-flag="${entry['Flag']}" title="${'Count this match again' if entry['Flag'] else 'Leave this match out of the statistics'}">${'Count' if entry['Flag'] else 'Flag'}</button>
 							</td>
 						</tr>
 					</tbody>

@@ -4,6 +4,7 @@ import sqlite3 as sql
 import os
 import json
 import threading
+import urllib.parse
 
 import server
 from event import CURRENT_EVENT
@@ -11,6 +12,7 @@ import gamespecific as game
 import metrics
 import analysis
 import picklists
+import review
 import scoutforms
 import store
 import serverinfo
@@ -432,7 +434,8 @@ class ScoutServer(picklists.PicklistPages, analysis.AnalysisPages):
             schedule = scoutforms.read_schedule(data)
             if schedule:
                 tba.save_schedule(CURRENT_EVENT, schedule)
-                return "%s: schedule saved with %d matches. Load the match data again to check it against this." % (CURRENT_EVENT, len(schedule))
+                self.checkRecords()
+                return "%s: schedule saved with %d matches. Records already loaded were checked against it." % (CURRENT_EVENT, len(schedule))
             imported = scoutforms.read(data, game.season.FORMS, CURRENT_EVENT, game.season.YEAR)
         except scoutforms.FormError as e:
             return "NOT IMPORTED, nothing was changed. " + str(e)
@@ -525,6 +528,8 @@ class ScoutServer(picklists.PicklistPages, analysis.AnalysisPages):
                     value = int(value) if value == int(value) else value
                 elif name in game.SCOUT_CHOICES and value and value not in game.SCOUT_CHOICES[name]:
                     raise cherrypy.HTTPError(400, "%s can't be %s" % (name, value))
+                if name == "Flag":  # keep the reason if it was already left out
+                    value = current[name] if bool(value) == bool(current[name]) else int(bool(value))
                 if value != current[name]:
                     changes[name] = value
             if changes:
@@ -551,10 +556,14 @@ class ScoutServer(picklists.PicklistPages, analysis.AnalysisPages):
         entry = cursor.execute(
             "SELECT RecordKey AS rowid,* from ScoutRecords WHERE RecordKey=?", (key,)
         ).fetchone()
+        found = review.Review(conn, getEvent(), tba.saved_matches(getEvent()))
         conn.close()
 
         return render(
             "edit.xhtml", "Edit",
+            alliance=next((r for r in found.off if key in [t["key"] for t in r["teams"]]), None),
+            disagreements=[d for d in found.disagreements(game.season) if d["key"] == key],
+            wrong_team=next((w for w in found.wrong_teams() if w["key"] == key), None),
             entries=entries,
             entry=entry,
             saved=saved,
@@ -638,8 +647,19 @@ class ScoutServer(picklists.PicklistPages, analysis.AnalysisPages):
                 )
         conn.commit()
 
+    # New results or a new schedule can change which records look wrong
+    def checkRecords(self):
+        self.database_exists()
+        conn = store.connect(self.datapath())
+        try:
+            with conn:
+                review.refresh(conn, CURRENT_EVENT)
+        finally:
+            conn.close()
+
     # Adds what The Blue Alliance knows about the current event, so every team has a page before any are scouted
     def eventUpdated(self):
+        self.checkRecords()
         conn = store.connect(self.datapath())
         try:
             self.getEventDetails(conn)
@@ -689,6 +709,8 @@ def render(template, title, **values):
         mode_text=MODES.get(getMode(), ("", ""))[1],
         home=HOME_TEAM,
         pretty=analysis.pretty,
+        json=analysis.json_text,
+        quote=urllib.parse.quote,
         viewer=checkAuth(False),
         admin=checkAuth(True),
         local=server.localInstance,

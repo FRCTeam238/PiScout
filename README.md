@@ -29,7 +29,8 @@ Do this with internet.
 
 If the laptop gets internet, even briefly through a phone, two things happen without any clicks:
 
-- The match schedule is saved within five minutes, or as soon as someone opens the Matches page. It is used to check team numbers more closely and to predict matches and rankings. Load the match file again afterwards to check it.
+- The match schedule is saved within five minutes, or as soon as someone opens the Matches page. It is used to check team numbers more closely and to predict matches and rankings. Records already loaded are checked against it straight away.
+- Official scores are saved too, and records that don't match them go on the **Check records** page.
 - Anything the cloud server doesn't have is sent within about a minute. This covers match and pit data and the edits, flags and deletions. Comments typed on the website stay on the server where they were made.
 
 If there's never a connection, the schedule can be typed up as a CSV with the headings `Match`, `Red 1`, `Red 2`, `Red 3`, `Blue 1`, `Blue 2` and `Blue 3`, and copied into `Sheets`.
@@ -44,10 +45,20 @@ Make these on the cloud server, so everyone can see them on a phone. The team pa
 - **How teams are scored** gives each statistic a weight, and shows a score from 0 to 100 for each team. The list is never reordered by score. It's there to compare against.
 - The pit laptop gets a copy of the current event's lists about once a minute while it has a connection, and keeps showing the last one without it. It can't edit them, unless `SERVER` is `""`.
 
+## Checking records
+**Check records**, in the Analysis menu, lists the records that are worth a second look. It needs official results, so the server must have had internet since the matches were played.
+
+- **Scores that are far off:** when the three robots scouted on an alliance add up to a score more than 40% away from the official one, leaving out fouls, all three records are left out of the statistics. They count again once a correction brings the score close, or someone says they're right. If one of them can't be fixed, set it to **Left out** and the other two count.
+- **Teams that weren't in the match** are also left out until the team or match number is corrected.
+- **Different from the referees** lists robots whose climb doesn't match the official result. These still count.
+- **Not scouted** lists the robots with no record.
+
+If more than a quarter of alliances are far off, the form or scoring is probably wrong, so nothing is left out for its score. The limits are at the top of `review.py`.
+
 ## Analysis
 - **Consistency** shows each team's typical range, best, worst and recent matches for one statistic.
 - **Compare two stats** plots every team on any two statistics.
-- **Scouting accuracy** compares scouted points with official scores, to find matches worth fixing. It needs official results, so the server must have had internet since the matches were played.
+- **Scouting accuracy** compares scouted points with official scores, overall and for each scout. It needs official results too.
 
 ## Changing the form
 Everything about a game is in `seasons/y<year>`.
@@ -65,7 +76,7 @@ The Rankings, Matches and Compare Alliances pages share the predictions in `pred
 
 ## Starting a new season
 1. Copy the latest folder in `seasons` to `y<year>` and replace the QRScout configs.
-2. In its `__init__.py`, update `YEAR`, the names, the scoring and the display settings. Check the points needed for each ranking point, including at championships, because they can be higher there. Nothing outside the folder should need to change.
+2. In its `__init__.py`, update `YEAR`, the names, the scoring and the display settings. Check the points needed for each ranking point, including at championships, because they can be higher there. If the official results say what each robot did, `disagreements` lists what to compare for the Check records page. It can be left out. Nothing outside the folder should need to change.
 3. Set the event in `event.py` and restart.
 
 Each season has its own database, such as `scouting2026.db`. To look at an old season, set `event.py` to one of its events and restart.

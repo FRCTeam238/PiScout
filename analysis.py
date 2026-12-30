@@ -6,8 +6,10 @@ import cherrypy
 
 import gamespecific as game
 import metrics
+import review
 import store
 import tba
+from review import compare, scouted_points
 
 MIN_SCOUT_MATCHES = 5  # fewer matches than this says nothing about a scout
 WORST_SHOWN = 15
@@ -77,63 +79,6 @@ def scatter_rows(conn, event, x, y, mode):
 
 
 # ---------------------------------------------------------------- Accuracy
-
-
-def official_score(breakdown):
-    """An alliance's score without fouls and adjustments, which scouts can't see"""
-    return breakdown["totalPoints"] - breakdown.get("foulPoints", 0) - breakdown.get("adjustPoints", 0)
-
-
-def scout_name(initials):
-    """Scouts type their initials in different ways ("JS", "Js", "jS ")"""
-    return (initials or "").strip().upper()
-
-
-def scouted_points(conn, event):
-    """{(match, team): {points, key, scout}} for the records that aren't flagged"""
-    rows = conn.execute(
-        "SELECT s.Match, s.Team, s.Points, s.RecordKey, r.Scouter FROM ScoutRecords s "
-        "LEFT JOIN Records r ON r.RecordKey=s.RecordKey WHERE s.EventCode=? AND s.Flag=0",
-        (event,),
-    )
-    return {
-        (int(row["Match"]), int(row["Team"])): {"points": row["Points"], "key": row["RecordKey"], "scout": scout_name(row["Scouter"])}
-        for row in rows
-    }
-
-
-def compare(blue_alliance_matches, scouted):
-    """
-    Official and scouted score for every qualification alliance that has both, with all three robots scouted.
-    The schedule decides which teams were on an alliance, because a record's robot position can be wrong.
-    Returns (rows, how many alliances have an official score).
-    """
-    rows, official_count = [], 0
-    for match in blue_alliance_matches:
-        breakdown = match.get("score_breakdown")
-        if match["comp_level"] != "qm" or not breakdown:
-            continue
-        for color in ("red", "blue"):
-            alliance = match["alliances"][color]
-            if alliance["score"] < 0 or color not in breakdown:
-                continue
-            official_count += 1
-            teams = [int(k[3:]) for k in alliance["team_keys"] if k[3:].isdigit()]
-            records = [scouted.get((match["match_number"], t)) for t in teams]
-            if len(teams) != 3 or None in records:
-                continue
-            official = official_score(breakdown[color])
-            points = round(sum(r["points"] for r in records), 2)
-            rows.append({
-                "match": match["match_number"],
-                "color": color,
-                "teams": [{"team": t, "key": r["key"]} for t, r in zip(teams, records)],
-                "scouts": sorted({r["scout"] for r in records if r["scout"]}),
-                "official": official,
-                "scouted": points,
-                "difference": round(points - official, 2),
-            })
-    return rows, official_count
 
 
 def headline(rows):
@@ -222,3 +167,41 @@ class AnalysisPages:
             )
         finally:
             conn.close()
+
+    @cherrypy.expose()
+    def review(self):
+        """Records that look wrong, for someone to correct"""
+        import server
+
+        if not server.checkAuth(False):
+            raise cherrypy.HTTPError(401, "Please log in to check records")
+        conn, event, name = self._open()
+        try:
+            with conn:
+                found = review.refresh(conn, event, tba.matches(event))
+            return server.render(
+                "review.xhtml", "Check records", eventName=name, official=found.official, scheduled=bool(found.robots), unreliable=found.unreliable,
+                scores=found.scores(), wrong_teams=found.wrong_teams(), disagreements=found.disagreements(game.season), missing=found.missing(),
+            )
+        finally:
+            conn.close()
+
+    @cherrypy.expose()
+    def confirm(self, keys=""):
+        """Counts records that someone has checked, however far off they look"""
+        import server
+
+        server.sessionCheck()
+        if cherrypy.request.method != "POST":
+            raise cherrypy.HTTPError(405)
+        if not server.checkAuth(False):
+            raise cherrypy.HTTPError(401, "Please log in to check records")
+        conn = store.connect(server.datapath)
+        try:
+            for key in [keys] if isinstance(keys, str) else keys:
+                store.correct(conn, game.season, key, {"Flag": 0})
+        except KeyError:
+            raise cherrypy.HTTPError(404, "That record no longer exists")
+        finally:
+            conn.close()
+        return ""

@@ -200,3 +200,8 @@ class SampleDataTest(InFolder):
                 count, flagged, teams = conn.execute("SELECT COUNT(*), SUM(Flag), COUNT(DISTINCT Team) FROM ScoutRecords").fetchone()
                 conn.close()
                 self.assertEqual((count, flagged, teams), (devserver.MATCHES * 6, 0, devserver.TEAMS))
+                devserver.make_results(name + ".db", one, name[1:] + "dev")
+                conn = store.connect(name + ".db")
+                held = conn.execute("SELECT COUNT(*) FROM ScoutRecords WHERE Flag=2").fetchone()[0]
+                conn.close()
+                self.assertEqual(held, len(devserver.WRONG) * 3)

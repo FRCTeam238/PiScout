@@ -5,6 +5,7 @@ import cherrypy
 
 import analysis
 import metrics
+import review
 from tests import test_import as helpers
 
 
@@ -30,8 +31,8 @@ def scouted(**points):
 
 class CompareTest(unittest.TestCase):
     def test_official_score_leaves_out_fouls_and_adjustments(self):
-        self.assertEqual(analysis.official_score({"totalPoints": 100, "foulPoints": 12, "adjustPoints": -3}), 91)
-        self.assertEqual(analysis.official_score({"totalPoints": 100}), 100)
+        self.assertEqual(review.official_score({"totalPoints": 100, "foulPoints": 12, "adjustPoints": -3}), 91)
+        self.assertEqual(review.official_score({"totalPoints": 100}), 100)
 
     def test_difference_is_scouted_minus_official(self):
         records = scouted(**{"1_1": 40, "1_2": 30, "1_3": 20, "1_4": 10, "1_5": 10, "1_6": 10})
@@ -62,8 +63,8 @@ class CompareTest(unittest.TestCase):
         self.assertEqual((rows, official), ([], 0))
 
     def test_scouts_are_merged_and_counted_once_per_alliance(self):
-        self.assertEqual(analysis.scout_name(" jS "), "JS")
-        self.assertEqual(analysis.scout_name(None), "")
+        self.assertEqual(review.scout_name(" jS "), "JS")
+        self.assertEqual(review.scout_name(None), "")
         rows = [{"scouts": ["AB", "CD"], "difference": 10}, {"scouts": ["AB"], "difference": -30}, {"scouts": ["CD"], "difference": 0}]
         table = analysis.scout_table(rows, minimum=2)
         self.assertEqual(table, [{"scout": "AB", "matches": 2, "signed": -10, "absolute": 20}, {"scout": "CD", "matches": 2, "signed": 5, "absolute": 5}])

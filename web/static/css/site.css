@@ -344,3 +344,13 @@ details.box > div { padding: 4px 16px 16px; }
 	.alliance .table th a { font-size: 16pt; }
 	.alliance .table > tbody > tr > td + td { font-size: 12pt; }
 }
+
+/* Check records */
+.review-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.review { border-top: 5px solid var(--blue); }
+.review-red { border-top-color: var(--red); }
+.review h3 { margin: 0 0 4px; font-size: 17px; font-weight: 700; }
+.review ul { list-style: none; margin: 0 0 12px; padding: 0; }
+.review li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding: 7px 0; border-top: 1px solid var(--line); }
+.review li a { min-width: 48px; font-weight: 700; color: var(--ink); text-decoration: underline; text-decoration-color: var(--team-primary-color); text-decoration-thickness: 3px; text-underline-offset: 3px; }
+.review li em { font-style: normal; font-size: 12px; font-weight: 600; background: var(--team-primary-color); color: #000; border-radius: 3px; padding: 1px 6px; }

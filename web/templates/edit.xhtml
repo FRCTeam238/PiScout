@@ -9,7 +9,7 @@
 		<xi:include href="header.xhtml" />
 		<main class="container">
 			<h1 id="page_title">Edit</h1>
-			<p class="subtitle">Matches with a * are flagged, and don't count towards the statistics.</p>
+			<p class="subtitle">Matches with a * don't count towards the statistics. <a href="/review">Check records</a> lists the ones that look wrong.</p>
 			<p py:if="saved" class="alert alert-info" role="status">Saved.</p>
 			<form method="get" action="/edit" class="form-inline">
 				<label for="record">Match to edit</label>
@@ -18,16 +18,25 @@
 				</select>
 			</form>
 			<h2>Team ${entry['Team']}, match ${entry['Match']}</h2>
+			<div py:if="alliance or disagreements or wrong_team" class="alert alert-info">
+				<p py:if="wrong_team">Team ${entry['Team']} isn't in match ${entry['Match']}.<py:if test="wrong_team['expected']"> ${wrong_team['robot']} was ${wrong_team['expected']}.</py:if></p>
+				<p py:if="alliance">The ${alliance['color']} alliance's three records add up to ${'%g' % alliance['scouted']} points, but the official score without fouls was ${'%g' % alliance['official']}.</p>
+				<p py:for="d in disagreements">${d['question']}: scouted ${pretty(d['scouted'])}, but the official result is ${pretty(d['official'])}.</p>
+			</div>
 			<form method="post" action="/edit" id="editForm" class="card">
 				<input type="hidden" name="key" value="${entry['rowid']}" />
 				<div class="fields">
 					<div py:for="column in scout_fields">
-						<label for="f_${column}">${pretty(column)}</label>
+						<label for="f_${column}">${'Statistics' if column == 'Flag' else pretty(column)}</label>
+						<select py:if="column == 'Flag'" class="form-control" id="f_Flag" name="Flag">
+							<option value="0" selected="${None if entry['Flag'] else 'selected'}">Counted</option>
+							<option value="1" selected="${'selected' if entry['Flag'] else None}">Left out</option>
+						</select>
 						<select py:if="column in choices" class="form-control" id="f_${column}" name="${column}">
 							<option value=""></option>
 							<option py:for="choice in choices[column]" value="${choice}" selected="${'selected' if entry[column] == choice else None}">${choice}</option>
 						</select>
-						<input py:if="column not in choices" class="form-control" id="f_${column}" type="${'number' if column in numeric else 'text'}" step="any" name="${column}" value="${entry[column]}" />
+						<input py:if="column not in choices and column != 'Flag'" class="form-control" id="f_${column}" type="${'number' if column in numeric else 'text'}" step="any" name="${column}" value="${entry[column]}" />
 					</div>
 				</div>
 				<div class="actions-row">

@@ -91,6 +91,8 @@ def serve(options):
             shutil.copyfile(server.datapath, path)
         else:
             sys.exit("There's no %s to copy. Use --sample for made-up data." % server.datapath)
+    if options.sample:
+        make_results(path, game.season, event.CURRENT_EVENT)
     server.datapath = path
 
     port = PIT if options.role == "pit" else CLOUD
@@ -139,6 +141,8 @@ def _copy_picklists(upload):
 
 TEAMS = 36
 MATCHES = 60
+PLAYED = 40  # the rest are still to play, so they are predicted
+WRONG = (7, 29, 54, 71)  # alliances with a score that doesn't match what was scouted
 
 
 def make_sample(path, season, event):
@@ -173,7 +177,7 @@ def make_sample(path, season, event):
     for record in imported.records:
         schedule.setdefault(record["match"], {})[record["team"]] = record["robot"]
 
-    tba.save_schedule(event, schedule)  # every match is shown as not played yet, so all of them are predicted
+    tba.save_schedule(event, schedule)
     conn = store.connect(path)
     try:
         store.setup(conn, season)
@@ -182,6 +186,53 @@ def make_sample(path, season, event):
             conn.execute("UPDATE Events SET Name='Made-up event' WHERE EventCode=?", (event,))
     finally:
         conn.close()
+
+
+def make_results(path, season, event):
+    """Made-up official results that are close to what was scouted, except for a few to find on the Check records page"""
+    import review
+    import store
+    import tba
+
+    matches = tba.saved_matches(event)
+    conn = store.connect(path)
+    try:
+        if not any(m.get("score_breakdown") for m in matches):
+            _play(conn, season, event, matches)
+        with conn:
+            review.refresh(conn, event)
+    finally:
+        conn.close()
+
+
+def _play(conn, season, event, matches):
+    import tba
+
+    rng = random.Random(238)
+    records = {(r["Match"], r["Team"]): dict(r) for r in conn.execute("SELECT * FROM ScoutRecords WHERE EventCode=?", (event,))}
+    earned, alliance = {}, 0
+    for match in matches:
+        if match["match_number"] > PLAYED:
+            continue
+        match["score_breakdown"], bonuses = {}, {}
+        for color in ("red", "blue"):
+            playing = [records.get((match["match_number"], int(key[3:]))) for key in match["alliances"][color]["team_keys"]]
+            playing = [r for r in playing if r]
+            score = round(sum(r["Points"] for r in playing) * (0.45 if alliance in WRONG else rng.uniform(0.92, 1.08)))
+            match["alliances"][color]["score"] = score
+            match["score_breakdown"][color] = {"totalPoints": score, "foulPoints": 0}
+            bonuses[color] = sum(season.predict(event, playing)[name] for name in ("RP1", "RP2", "RP3")) if playing else 0
+            alliance += 1
+        for color, other in (("red", "blue"), ("blue", "red")):
+            ours, theirs = match["alliances"][color]["score"], match["alliances"][other]["score"]
+            points = bonuses[color] + (season.WIN_RP if ours > theirs else season.TIE_RP if ours == theirs else 0)
+            for key in match["alliances"][color]["team_keys"]:
+                earned.setdefault(key, []).append((points, ours))
+    tba._save("event/%s/matches" % event, matches)
+    tba._save("event/%s/rankings" % event, {"rankings": [
+        {"team_key": key, "matches_played": len(got), "sort_orders": [sum(p for p, _ in got) / len(got), sum(s for _, s in got) / len(got)]}
+        for key, got in earned.items()
+    ]})
 
 
 def _answer(column, skill, rng):

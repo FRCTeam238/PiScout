@@ -86,6 +86,11 @@ def matches(event):
     return get("event/%s/matches" % event) or []
 
 
+def saved_matches(event):
+    """The last copy, without looking for a newer one"""
+    return _read("event/%s/matches" % event) or []
+
+
 def rankings(event):
     return (get("event/%s/rankings" % event) or {}).get("rankings") or []
 
@@ -97,8 +102,12 @@ def teams(event):
 
 def schedule(event):
     """The teams and robot positions in each qualification match: {match: {team: "R1"}}"""
+    return robots(matches(event))
+
+
+def robots(matches):
     found = {}
-    for match in matches(event):
+    for match in matches:
         if match["comp_level"] == "qm":
             found[match["match_number"]] = {
                 int(key[3:]): color[0].upper() + str(i + 1)
@@ -138,14 +147,17 @@ def keep_updated(event, changed):
     Keeps an event's information saved for when there's no connection. Runs in its own thread for as
     long as the server does, and calls changed() when there is something new.
     """
-    last = None
+    last = results = None
     while True:
         for path in ("event/%s/simple", "event/%s/teams/simple", "event/%s/matches"):
             _fetch(path % event)  # nobody is waiting for this, so it can take its time
         found = (_read("event/%s/simple" % event) or {}, teams(event), len(schedule(event)))
+        newest = saved_matches(event)
+        if found != last or newest != results:
+            results = newest
+            changed()
         if found != last:
             last = found
-            changed()
             print("\n%s, saved for use without internet:" % event)
             print("  Event name and dates: %s" % (found[0].get("name") or "MISSING"))
             print("  Team list: %s" % ("%d teams" % len(found[1]) if found[1] else "MISSING"))
