@@ -149,7 +149,7 @@ def keep_updated(event, changed):
     """
     last = results = None
     while True:
-        for path in ("event/%s/simple", "event/%s/teams/simple", "event/%s/matches"):
+        for path in ("event/%s/simple", "event/%s/teams/simple", "event/%s/matches", "event/%s/rankings"):
             _fetch(path % event)  # nobody is waiting for this, so it can take its time
         found = (_read("event/%s/simple" % event) or {}, teams(event), len(schedule(event)))
         newest = saved_matches(event)

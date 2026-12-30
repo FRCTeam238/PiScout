@@ -1,0 +1,69 @@
+/* Alliance selection. Made for a phone in one hand: whose turn it is stays at the top, and the buttons are big. */
+
+[hidden] { display: none !important; }
+
+#draft-turn { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin: 0 0 12px; padding: 10px 14px; background: #000; color: #fff; border-radius: 6px; }
+#draft-turn .now { flex: 1 1 200px; }
+#draft-turn .now strong { font-size: 21px; color: var(--team-primary-color); }
+#draft-turn .us { flex: 1 1 260px; }
+#draft-turn.ours { background: var(--team-primary-color); color: #000; border: 3px solid #000; }
+#draft-turn.ours .now strong { color: #000; }
+#draft-turn #draft-offline { flex: 1 1 100%; margin: 0; padding: 6px 10px; font-weight: 600; }
+.draft-buttons { display: flex; gap: 8px; }
+
+.draft-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.draft-tabs::before, .draft-tabs::after { display: none; }
+.draft-tabs > li + li { margin: 0; }
+.draft-tabs > li > a, .draft-tabs > li > a:visited { background: var(--card); border: 1px solid #000; padding: 9px 13px; text-decoration: none; font-weight: 600; }
+.draft-tabs > li > a:hover { background: var(--hover); }
+.draft-tabs > li.active > a, .draft-tabs > li.active > a:hover, .draft-tabs > li.active > a:focus { background: #000; color: var(--team-primary-color); }
+#draft-find { max-width: 260px; height: 42px; margin-bottom: 10px; font-size: 16px; }
+
+.draft-list tr.gone { display: none; }
+.draft-list td { vertical-align: middle !important; }
+.draft-list .rank { font-weight: 800; }
+.draft-list .note { min-width: 120px; text-align: left; white-space: normal !important; }
+.choose { min-width: 74px; min-height: 40px; background: var(--card); color: var(--ink); border: 1px solid #000; border-radius: 5px; font-size: 16px; font-weight: 700; }
+.choose:hover { background: var(--team-primary-color); }
+.tag { display: inline-block; border-radius: 3px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.tag:empty { display: none; }
+.tag.captain { display: block; margin-top: 3px; color: var(--ink-2); }
+.tag.captain:empty { display: none; }
+.tag.dnp { padding: 1px 6px; background: #000; color: #fff; }
+
+.draft-board { list-style: none; margin: 0; padding: 0; }
+.draft-board li { display: grid; grid-template-columns: 34px 1fr; align-items: center; margin-bottom: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.draft-board li > b { align-self: stretch; display: grid; place-items: center; background: #000; color: var(--team-primary-color); font-size: 17px; }
+.draft-board li > div { display: flex; flex-wrap: wrap; gap: 4px 6px; padding: 6px 8px; }
+.draft-board li.now { border: 2px solid #000; background: var(--hover); }
+.draft-board .slot { min-width: 62px; min-height: 34px; padding: 5px 8px; background: #fff; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); font-weight: 600; text-align: center; }
+.draft-board .slot.first { border-color: #000; }
+.draft-board .slot.maybe { border-style: dashed; color: var(--ink-2); font-weight: 400; }
+.draft-board .slot.home { background: var(--team-primary-color); color: #000; font-weight: 800; }
+.draft-out { color: var(--ink-2); }
+
+.draft-setup { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 18px; margin-bottom: 16px; }
+.draft-setup .wide { flex: 1 1 100%; margin: 0; }
+.draft-setup input { width: 110px; }
+
+#draft-sheet { width: min(420px, 94vw); padding: 18px; border: 3px solid #000; border-radius: 10px; }
+#draft-sheet::backdrop { background: rgba(0, 0, 0, .55); }
+#draft-sheet h2 { margin-top: 0; font-size: 24px; }
+#draft-sheet .actions .btn { display: block; width: 100%; margin-bottom: 10px; padding: 12px; font-size: 17px; white-space: normal; }
+
+@media (min-width: 992px) {
+	.draft-columns { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 20px; align-items: start; }
+	.draft-tabs > li.board-tab { display: none; }
+	#board { position: sticky; top: 74px; }
+	#board h2 { margin-top: 8px; }
+}
+@media (max-width: 991px) {
+	#board:not(.shown) { display: none; }
+	#draft.board .draft-list, #draft.board #draft-find { display: none; }
+	#board h2 { display: none; }
+}
+@media (max-width: 767px) {
+	#draft-turn { margin: 0 -15px 12px; border-radius: 0; padding: 8px 15px; }
+	#draft-sheet { margin: auto auto 8px; }
+	.draft-list .table > thead > tr > th, .draft-list .table > tbody > tr > td { padding: 6px 7px !important; }
+}

@@ -45,6 +45,17 @@ Make these on the cloud server, so everyone can see them on a phone. The team pa
 - **How teams are scored** gives each statistic a weight, and shows a score from 0 to 100 for each team. The list is never reordered by score. It's there to compare against.
 - The pit laptop gets a copy of the current event's lists about once a minute while it has a connection, and keeps showing the last one without it. It can't edit them, unless `SERVER` is `""`.
 
+## Alliance selection
+**Alliance selection**, in the Picking menu, takes teams off the pick lists as they're picked, so the best team left is always at the top. Everyone with the page open sees changes within a couple of seconds.
+
+1. Before it starts, someone with the admin password opens the page, checks that the ranking matches the final one, and presses **Start**. The number of alliances and picks is filled in for the event.
+2. Choose a team, or type its number and press Enter, to enter that it was picked, declined or isn't here. Teams move up to captain by themselves.
+3. **Out of time** skips an alliance, which can still pick later in the round. **Undo** takes back the last thing entered, as many times as needed.
+
+If two people enter the same pick, only the first one counts. Anyone with the team password can follow along. If a phone loses its connection, the page says so and shows when it was last up to date.
+
+The pit laptop follows its own alliance selection, so it works without internet. Nothing is copied between it and the cloud server. The rules are in `draft.py`. Check them against the game manual each season.
+
 ## Checking records
 **Check records**, in the Analysis menu, lists the records that are worth a second look. It needs official results, so the server must have had internet since the matches were played.
 

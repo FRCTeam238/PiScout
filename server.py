@@ -11,6 +11,7 @@ from event import CURRENT_EVENT
 import gamespecific as game
 import metrics
 import analysis
+import draft
 import picklists
 import review
 import scoutforms
@@ -28,7 +29,7 @@ loader = TemplateLoader(
 )
 
 
-class ScoutServer(picklists.PicklistPages, analysis.AnalysisPages):
+class ScoutServer(picklists.PicklistPages, draft.DraftPages, analysis.AnalysisPages):
     # Make sure that database for current event exists on startup
     def __init__(self):
         self.database_exists()
@@ -691,7 +692,7 @@ MODES = {
 }
 
 
-MODE_PAGES = ("index.xhtml", "team.xhtml", "teams.xhtml", "picklist.xhtml")  # the others always use averages
+MODE_PAGES = ("index.xhtml", "team.xhtml", "teams.xhtml", "picklist.xhtml", "draft.xhtml")  # the others always use averages
 
 
 # Every page on the website, with what the header needs

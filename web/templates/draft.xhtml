@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:py="http://genshi.edgewall.org/"
+      xmlns:xi="http://www.w3.org/2001/XInclude">
+
+	<xi:include href="head.xhtml" />
+	<body>
+		<xi:include href="header.xhtml" />
+		<link href="/static/css/draft.css" rel="stylesheet" type="text/css" />
+		<script src="/static/js/draft.js"></script>
+
+		<py:def function="setup(keep)">
+			<form class="card draft-setup" data-keep="${'yes' if keep else ''}">
+				<label>Alliances <input class="form-control" type="number" name="alliances" min="1" max="8" required="required" value="${alliances}" /></label>
+				<label>Picks for each alliance <input class="form-control" type="number" name="rounds" min="1" max="3" required="required" value="${rounds}" /></label>
+				<label class="wide">Teams in ranking order <textarea class="form-control" name="teams" rows="4" required="required" inputmode="numeric">${' '.join(str(t) for t in order)}</textarea></label>
+				<p class="wide" py:if="unplayed is None and not keep"><strong>There are no saved rankings for this event.</strong> Type the top teams in order before starting.</p>
+				<p class="wide" py:if="unplayed and not keep"><strong>${unplayed} qualification match${'' if unplayed == 1 else 'es'} had no score when PiScout last had internet.</strong> Check the order against the final rankings before starting.</p>
+				<button class="btn btn-primary" type="submit">${'Save' if keep else 'Start'}</button>
+			</form>
+		</py:def>
+
+		<py:def function="stats(row)"><td py:for="column in columns">${row['stats'].get(column, '')}</td></py:def>
+		<py:def function="number(team)"><td class="team"><button py:if="editable and started" type="button" class="choose">${team}</button><a py:if="not (editable and started)" href="/team?n=${team}">${team}</a><span class="tag captain"></span></td></py:def>
+
+		<main class="container" id="draft" data-event="${eventCode}" data-home="${home}" data-draft="${version[0]}" data-lists="${version[1]}" data-state="${json(state)}" data-editable="${'yes' if editable and started else ''}">
+			<h1 id="page_title">Alliance selection</h1>
+			<p py:if="remote" class="alert alert-info">This laptop follows its own alliance selection, so it works without internet. What's entered here isn't sent to ${remote}, and what's entered there doesn't show here.</p>
+			<p py:if="not started" id="draft-offline" class="alert alert-danger" role="alert" hidden="hidden"></p>
+
+			<py:if test="not started">
+				<p class="subtitle">This page will follow along once alliance selection starts, and take teams off the lists as they're picked.</p>
+				<py:if test="editable">
+					<h2>Start alliance selection</h2>
+					${setup(False)}
+				</py:if>
+			</py:if>
+
+			<py:if test="started">
+			<div id="draft-turn">
+				<div class="now" aria-live="polite"><strong></strong> <span></span></div>
+				<div class="us"></div>
+				<p id="draft-offline" class="alert alert-danger" role="alert" hidden="hidden"></p>
+				<div class="draft-buttons" py:if="editable">
+					<button type="button" class="btn btn-default btn-sm" id="draft-undo">Undo</button>
+					<button type="button" class="btn btn-default btn-sm" id="draft-skip" title="They can still pick later in the round">Out of time</button>
+				</div>
+			</div>
+			</py:if>
+
+			<div class="draft-columns">
+				<div class="draft-lists">
+					<ul class="nav nav-pills draft-tabs">
+						<li py:for="one in lists"><a href="#list-${one['id']}">${one['name']} <small></small></a></li>
+						<li><a href="#everyone">All teams <small></small></a></li>
+						<li py:if="started" class="board-tab"><a href="#board">Alliances</a></li>
+					</ul>
+					<input id="draft-find" class="form-control" type="search" inputmode="numeric" autocomplete="off" placeholder="Find any team #" aria-label="Find any team" />
+
+					<section py:for="one in lists" id="list-${one['id']}" class="draft-list">
+						<div class="table-responsive">
+							<table class="table text-center">
+								<thead><tr><th>#</th><th>Team</th><th>Note</th><th py:if="one['scored']">Score</th><th py:for="column in columns">${pretty(column)}</th></tr></thead>
+								<tbody>
+									<tr py:for="rank, row in enumerate(one['rows'], 1)" data-team="${row['team']}">
+										<td class="rank">${rank}</td>
+										${number(row['team'])}
+										<td class="note">${row['note']}</td>
+										<td py:if="one['scored']">${row['score']}</td>
+										${stats(row)}
+									</tr>
+								</tbody>
+							</table>
+						</div>
+						<p class="empty" hidden="hidden">Nobody is left on this list.</p>
+					</section>
+
+					<section id="everyone" class="draft-list">
+						<div class="table-responsive">
+							<table class="table text-center">
+								<thead><tr><th>Rank</th><th>Team</th><th>Note</th><th py:for="column in columns">${pretty(column)}</th></tr></thead>
+								<tbody>
+									<tr py:for="row in everyone" data-team="${row['team']}">
+										<td class="rank">${row['rank']}</td>
+										${number(row['team'])}
+										<td class="note"><span py:if="row['dnp']" class="tag dnp" title="${', '.join(row['dnp'])}">Do not pick</span> ${'; '.join(row['notes'])}</td>
+										${stats(row)}
+									</tr>
+								</tbody>
+							</table>
+						</div>
+						<p class="empty" hidden="hidden">No team left matches that number.</p>
+					</section>
+					<p py:if="not lists">There are no pick lists for this event. <a href="/picklist">Make one</a></p>
+				</div>
+
+				<section py:if="started" id="board">
+					<h2>Alliances</h2>
+					<ol class="draft-board"></ol>
+					<p class="draft-out"></p>
+				</section>
+			</div>
+
+			<details py:if="editable and started" class="box">
+				<summary>Correct the setup or start again</summary>
+				<div>
+					<p>Correcting the ranking keeps the picks that have been entered.</p>
+					${setup(True)}
+					<p><button type="button" class="btn btn-danger" id="draft-restart">Start again</button></p>
+				</div>
+			</details>
+
+			<dialog py:if="editable and started" id="draft-sheet">
+				<h2></h2>
+				<div class="actions"></div>
+				<p><a href="">Team page</a></p>
+				<button type="button" class="btn btn-default" value="cancel">Cancel</button>
+			</dialog>
+		</main>
+		<xi:include href="footer.html" />
+	</body>
+</html>

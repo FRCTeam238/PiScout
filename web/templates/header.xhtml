@@ -33,7 +33,13 @@
 								<li py:if="viewer"><a href="/accuracy">Scouting accuracy</a></li>
 							</ul>
 						</li>
-						<li py:if="viewer"><a href="/picklist">Pick lists</a></li>
+						<li py:if="viewer" class="dropdown">
+							<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Picking<span class="caret"></span></a>
+							<ul class="dropdown-menu">
+								<li><a href="/picklist">Pick lists</a></li>
+								<li><a href="/draft">Alliance selection</a></li>
+							</ul>
+						</li>
 						<li py:if="viewer"><a href="/edit">Edit</a></li>
 						<li py:if="not local"><a href="/login">${'Log out' if viewer else 'Log in'}</a></li>
 					</ul>

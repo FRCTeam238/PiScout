@@ -91,6 +91,8 @@ def setup(conn, season):
             Id TEXT PRIMARY KEY, EventCode TEXT, Name TEXT, Weights TEXT, Created REAL, Updated REAL, Deleted INTEGER);
         CREATE TABLE IF NOT EXISTS PicklistTeams (
             ListId TEXT, Team INTEGER, Status TEXT, Rank INTEGER, Note TEXT, PRIMARY KEY (ListId, Team));
+        CREATE TABLE IF NOT EXISTS Drafts (
+            EventCode TEXT PRIMARY KEY, Teams TEXT, Alliances INTEGER, Rounds INTEGER, Steps TEXT, Updated REAL);
         CREATE TABLE IF NOT EXISTS Records (
             Id INTEGER PRIMARY KEY, RecordKey TEXT UNIQUE, Kind TEXT, Form TEXT, EventCode TEXT, Match INTEGER, Team INTEGER,
             Robot TEXT, Scouter TEXT, Comment TEXT, Flag INTEGER, Answers TEXT);

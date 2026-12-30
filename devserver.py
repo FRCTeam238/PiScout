@@ -152,7 +152,8 @@ def make_sample(path, season, event):
     import tba
 
     rng = random.Random(238)
-    teams = rng.sample(range(100, 10000), TEAMS)
+    teams = rng.sample(range(1000, 10000), TEAMS)
+    teams[0] = 238
     skill = {team: rng.uniform(0.2, 1) for team in teams}
     form = season.MAIN_FORM
     positions = ["R1", "R2", "R3", "B1", "B2", "B3"]
@@ -197,7 +198,7 @@ def make_results(path, season, event):
     matches = tba.saved_matches(event)
     conn = store.connect(path)
     try:
-        if not any(m.get("score_breakdown") for m in matches):
+        if not any(m.get("score_breakdown") for m in matches) or not all("rank" in r for r in tba.rankings(event)):
             _play(conn, season, event, matches)
         with conn:
             review.refresh(conn, event)
@@ -229,9 +230,10 @@ def _play(conn, season, event, matches):
             for key in match["alliances"][color]["team_keys"]:
                 earned.setdefault(key, []).append((points, ours))
     tba._save("event/%s/matches" % event, matches)
+    averages = {key: [sum(p for p, _ in got) / len(got), sum(s for _, s in got) / len(got)] for key, got in earned.items()}
     tba._save("event/%s/rankings" % event, {"rankings": [
-        {"team_key": key, "matches_played": len(got), "sort_orders": [sum(p for p, _ in got) / len(got), sum(s for _, s in got) / len(got)]}
-        for key, got in earned.items()
+        {"rank": rank, "team_key": key, "matches_played": len(earned[key]), "sort_orders": averages[key]}
+        for rank, key in enumerate(sorted(averages, key=averages.get, reverse=True), 1)
     ]})
 
 
