@@ -73,6 +73,7 @@ def uploadChanges(wake):
 
 
 def main():
+    serverinfo.check()
     os.makedirs(FOLDER, exist_ok=True)
     done = csvFiles()
     print("PiScout is watching the %s folder" % FOLDER)

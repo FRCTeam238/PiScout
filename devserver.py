@@ -67,6 +67,8 @@ def serve(options):
     # Settings that have to be in place before the server is imported
     import serverinfo
 
+    # Made-up passwords, so this works without private.ini and never uses the real ones
+    serverinfo.AUTH, serverinfo.ADMIN = "team", "admin"
     serverinfo.SERVER = "http://127.0.0.1:%d" % CLOUD if options.role == "pit" else ""
     import tba
 
@@ -112,6 +114,8 @@ def serve(options):
         print("Pit copy:   http://127.0.0.1:%d  (read-only picklists, copied from the cloud copy)" % PIT)
     else:
         print("Cloud copy: http://127.0.0.1:%d  (you are %s)" % (CLOUD, options.who))
+        if options.who == "login":
+            print("  the passwords here are %s, or %s for an admin" % (serverinfo.AUTH, serverinfo.ADMIN))
     print("  database: %s, event %s" % (os.path.relpath(path), event.CURRENT_EVENT))
 
     cherrypy.config.update({"log.screen": False})
