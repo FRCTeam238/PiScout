@@ -1,5 +1,7 @@
 .picklist-tabs { margin: 10px 0; }
-.picklist-tabs > li.active > a, .picklist-tabs > li.active > a:hover, .picklist-tabs > li.active > a:focus { background: #000; color: #fff; }
+.picklist-tabs > li > a, .picklist-tabs > li > a:visited { background: var(--card); border: 1px solid #000; text-decoration: none; font-weight: 600; }
+.picklist-tabs > li > a:hover { background: var(--hover); }
+.picklist-tabs > li.active > a, .picklist-tabs > li.active > a:hover, .picklist-tabs > li.active > a:focus { background: #000; color: var(--team-primary-color); }
 .picklist-tabs form { padding-left: 8px; }
 .picklist-tabs .form-control { display: inline-block; width: 230px; }
 
@@ -7,7 +9,9 @@
 .picklist-table .note { min-width: 170px; text-align: left; }
 .picklist-buttons { white-space: nowrap; }
 .handle { cursor: move; font-size: 20px; padding: 6px 8px; touch-action: none; vertical-align: middle; }
-.picklist-table .placeholder td { background: #f4f4f4; color: #555; }
+.table.picklist-table .placeholder td { background: #ecece5 !important; color: var(--ink-2); }
+/* The row being dragged */
+.picklist-table tr.ui-sortable-helper > td { background: var(--hover) !important; border-top: 2px solid #000; border-bottom: 2px solid #000; }
 
 /* Each team only shows the buttons that would move it somewhere else */
 tbody[data-status="Pick"] button[data-to="Pick"],
@@ -15,15 +19,14 @@ tbody[data-status="DNP"] button[data-to="DNP"],
 tbody[data-status=""] button[data-to=""] { display: none; }
 
 tbody[data-status] { counter-reset: rank; }
-.rank::before { content: counter(rank); counter-increment: rank; font-weight: bold; }
+.rank::before { content: counter(rank); counter-increment: rank; font-size: 17px; font-weight: 800; }
 
-.picklist-settings { margin: 20px 0; }
-.picklist-settings summary { cursor: pointer; display: list-item; font-weight: bold; }
-.picklist-settings label { display: inline-block; font-weight: normal; margin: 4px 12px 4px 0; }
-.picklist-settings input { width: 80px !important; }
+#weights { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
+#weights label { display: block; width: 120px; margin: 0; font-size: 13px; font-weight: 600; }
+#weights label span { display: block; margin-bottom: 3px; }
+#weights input { width: 100%; }
 
 @media (max-width: 767px) {
-	#page_title { font-size: 20pt; overflow-wrap: anywhere; padding: 12px 8px; }
 	.picklist-table .placeholder td { text-align: left; }
 	/* Readers see the rank, team and note without scrolling sideways */
 	.readonly .note { min-width: 150px; white-space: normal !important; }

@@ -7,13 +7,12 @@
 	<xi:include href="head.xhtml" />
 	<body>
 	  <xi:include href="header.xhtml" />
-		<link href="./static/css/analysis.css" rel="stylesheet" type="text/css" />
-		<script src="./static/js/analysis.js"></script>
-		<div id="body_bg">
-			<div class="container clearfix">
-				<div id="page_title" align="center">Consistency</div>
-				<div id="table_container" class="analysis">
-					<p class="lead">${eventName}: how steady each team is at one thing. The thick bar covers the middle half of its matches.</p>
+		<link href="/static/css/analysis.css" rel="stylesheet" type="text/css" />
+		<script src="/static/js/analysis.js"></script>
+		<main class="container">
+				<h1 id="page_title">Consistency</h1>
+				<div class="analysis">
+					<p class="subtitle">${eventName}: how steady each team is at one thing. The thick bar covers the middle half of its matches.</p>
 
 					<form method="get" action="consistency" class="form-inline analysis-controls">
 						<label for="stat">Statistic</label>
@@ -48,25 +47,25 @@
 					</ul>
 					<div id="consistency-chart" class="chart" data-chart="${chart}"></div>
 					<h3>The same numbers</h3>
-					<div class="table-responsive">
-					<table class="table table-striped table-hover text-center tablesorter tablesorter-default">
+					<div class="table-responsive long">
+					<table class="table text-center pinned" data-sort="4,1">
 						<thead>
 							<tr>
-								<th class="text-center">Team</th>
-								<th class="text-center">Matches</th>
-								<th class="text-center">Worst</th>
-								<th class="text-center">Middle half from</th>
-								<th class="text-center">Median</th>
-								<th class="text-center">Middle half to</th>
-								<th class="text-center">Best</th>
-								<th class="text-center">Average</th>
-								<th class="text-center">Last ${recent}</th>
-								<th class="text-center">Middle half width</th>
+								<th class="low-first">Team</th>
+								<th>Matches</th>
+								<th>Worst</th>
+								<th>Middle half from</th>
+								<th>Median</th>
+								<th>Middle half to</th>
+								<th>Best</th>
+								<th>Average</th>
+								<th>Last ${recent}</th>
+								<th>Middle half width</th>
 							</tr>
 						</thead>
 						<tbody>
-							<tr py:for="r in rows">
-								<td><a href="team?n=${r['team']}">${r['team']}</a></td>
+							<tr py:for="r in rows" class="${'us' if r['team'] == home else None}">
+								<td class="team"><a href="/team?n=${r['team']}">${r['team']}</a></td>
 								<td>${r['matches']}</td>
 								<td>${r['worst']}</td>
 								<td>${r['low']}</td>
@@ -80,17 +79,10 @@
 						</tbody>
 					</table>
 					</div>
-					<script>
-					$( document ).ready(function() {
-						$('.tablesorter').tablesorter({sortList: [[4, 1]]});
-					});
-					</script>
 					</py:otherwise>
 					</py:choose>
 				</div>
-			</div>
-			<xi:include href="footer.html"/>
-		</div>
-	  <div id="bottom_border"></div>
+			</main>
+			<xi:include href="footer.html" />
     </body>
 </html>

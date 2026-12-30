@@ -7,13 +7,12 @@
 	<xi:include href="head.xhtml" />
 	<body>
 	  <xi:include href="header.xhtml" />
-		<link href="./static/css/analysis.css" rel="stylesheet" type="text/css" />
-		<script src="./static/js/analysis.js"></script>
-		<div id="body_bg">
-			<div class="container clearfix">
-				<div id="page_title" align="center">Compare two stats</div>
-				<div id="table_container" class="analysis">
-					<p class="lead">${eventName}: every team on two statistics. Dashed lines mark the middle team on each.</p>
+		<link href="/static/css/analysis.css" rel="stylesheet" type="text/css" />
+		<script src="/static/js/analysis.js"></script>
+		<main class="container">
+				<h1 id="page_title">Compare two stats</h1>
+				<div class="analysis">
+					<p class="subtitle">${eventName}: every team on two statistics. Dashed lines mark the middle team on each.</p>
 
 					<form method="get" action="scatter" class="form-inline analysis-controls">
 						<label for="x">Across</label>
@@ -52,35 +51,28 @@
 					<div id="scatter-chart" class="chart" data-chart="${chart}"></div>					<p class="analysis-note">Point at a dot, or tap it, to see its team and numbers.</p>
 
 					<h3>The same numbers</h3>
-					<div class="table-responsive">
-					<table class="table table-striped table-hover text-center tablesorter tablesorter-default" id="scatter-table">
+					<div class="table-responsive long">
+					<table class="table text-center pinned" data-sort="1,1" id="scatter-table">
 						<thead>
 							<tr>
-								<th class="text-center">Team</th>
-								<th class="text-center">${pretty(x)}</th>
-								<th class="text-center">${pretty(y)}</th>
+								<th class="low-first">Team</th>
+								<th>${pretty(x)}</th>
+								<th>${pretty(y)}</th>
 							</tr>
 						</thead>
 						<tbody>
 							<tr py:for="r in rows" data-team="${r['team']}">
-								<td><a href="team?n=${r['team']}">${r['team']}</a></td>
+								<td class="team"><a href="/team?n=${r['team']}">${r['team']}</a></td>
 								<td>${r['x']}</td>
 								<td>${r['y']}</td>
 							</tr>
 						</tbody>
 					</table>
 					</div>
-					<script>
-					$( document ).ready(function() {
-						$('.tablesorter').tablesorter({sortList: [[1, 1]]});
-					});
-					</script>
 					</py:otherwise>
 					</py:choose>
 				</div>
-			</div>
-			<xi:include href="footer.html"/>
-		</div>
-	  <div id="bottom_border"></div>
+			</main>
+			<xi:include href="footer.html" />
     </body>
 </html>

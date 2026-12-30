@@ -1,100 +1,68 @@
 <html xmlns="http://www.w3.org/1999/xhtml"
-		xmlns:py="http://genshi.edgewall.org/"
-		xmlns:xi="http://www.w3.org/2001/XInclude"
-	  py:strip="True">	
-	
-	<div id="page_header" class="hidden-xs hidden-sm">
-		<div class="container">
-			<img src="./static/img/default-logo.png" align="left" hspace="10" vspace="5"></img>
-			<span style="display:inline-block; padding-top:10px;">PiScout<br/>
-			FRC Team 238/2067</span>
-			<br clear="left"/>
-		</div>
-	</div>
-	
-	<div id="top_menu">
-		<div class="container">
-			<nav class="navbar navbar-inverse">
-				<div class="container-fluid">
-					<!-- Brand and toggle get grouped for better mobile display -->
-					<div class="navbar-header">
-						<button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#bs-example-navbar-collapse-1" aria-expanded="false">
-							<span class="sr-only">Toggle navigation</span>
-							<span class="icon-bar"></span>
-							<span class="icon-bar"></span>
-							<span class="icon-bar"></span>
-						</button>
-					</div>
-					
-					<!-- Collect the nav links, forms, and other content for toggling -->
-					<div class="collapse navbar-collapse" id="bs-example-navbar-collapse-1">
-						<ul class="nav navbar-nav">
-							<li class="active"><a href="index">Home <span class="sr-only">(current)</span></a></li>
-							<li class="dropdown">
-								<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Set Display<span class="caret"></span></a>
-								<ul class="dropdown-menu">
-									<li id="Averages"><a href="/index?m=Averages">Averages</a></li>
-									<li id="NoDefense"><a href="/index?m=NoDefense">No-D</a></li>
-									<li id="Trends"><a href="/index?m=Trends">Trends</a></li>
-									<li id="Variance"><a href="/index?m=Variance">Variance</a></li>
-                           <li id="Season"><a href="/index?m=Season">Season</a></li>
-								</ul>
-							</li>
-							<li class="dropdown">
-								<a href="#" class="dropdown-toggle hidden-sm" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Set Event<span class="caret"></span></a>
-								<ul class="dropdown-menu">
-                           <py:for each="event in events">
-                              <li id="${event['EventCode']}"><a href="${'/index?e='+event['EventCode']}">${event['Name']}</a></li>
-                           </py:for>
-								</ul>
-							</li>
-							<li><a href="rankings">Rankings</a></li>
-							<li class="dropdown">
-								<a href="#" class="dropdown-toggle hidden-sm" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Compare<span class="caret"></span></a>
-								<ul class="dropdown-menu">
-									<li><a href="compareTeams">Teams</a></li>
-									<li><a href="compareAlliances">Alliances</a></li>
-								</ul>
-							</li>
-							<li class="dropdown">
-								<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Matches<span class="caret"></span></a>
-								<ul class="dropdown-menu">
-									<li><a href="matches?n=238">238 Matches</a></li>
-									<li><a href="matches">All Matches</a></li>
-								</ul>
-							</li>
-							<li><a href="edit" class="hidden-sm hidden-xs hidden-md">Edit</a></li>
-							<li class="dropdown">
-								<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Analysis<span class="caret"></span></a>
-								<ul class="dropdown-menu">
-									<li><a href="consistency">Consistency</a></li>
-									<li><a href="scatter">Compare two stats</a></li>
-									<li><a href="accuracy">Scouting accuracy</a></li>
-								</ul>
-							</li>
-							<li><a href="picklist">Pick Lists</a></li>
-							<li class="dropdown">
-							  <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Login<span class="caret"></span></a>
-							  <ul class="dropdown-menu">
-								<form method="post" action="login">
-								  <div class="form-group">
-									<input type="text" class="form-control" placeholder="Password" name="auth"/>
-								  </div>
-								  <button type="submit" class="btn btn-default">Submit</button>
-								</form>
-							  </ul>
-							</li>
-						</ul>
-						<form class="navbar-form navbar-left" method="get" action="team">
-							<div class="form-group">
-								<input type="text" class="form-control" placeholder="Team Number" name="n" maxlength="4"/>
-							</div>
-							<button type="submit" class="btn btn-default">Submit</button>
-						</form>
-					</div><!-- /.navbar-collapse -->
-				</div><!-- /.container-fluid -->
-			</nav>
-		</div>
-	</div>
+      xmlns:py="http://genshi.edgewall.org/"
+      py:strip="True">
 
+	<div id="top_menu">
+		<nav class="navbar navbar-inverse" aria-label="Pages">
+			<div class="container">
+				<a class="brand" href="/index"><img src="/static/img/default-logo.png" alt="Team 238" />PiScout</a>
+				<div class="collapse navbar-collapse" id="menu">
+					<ul class="nav navbar-nav">
+						<li><a href="/index">Home</a></li>
+						<li><a href="/rankings">Rankings</a></li>
+						<li class="dropdown">
+							<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Matches<span class="caret"></span></a>
+							<ul class="dropdown-menu">
+								<li><a href="/matches?n=${home}">Our matches (${home})</a></li>
+								<li><a href="/matches">All matches</a></li>
+							</ul>
+						</li>
+						<li class="dropdown">
+							<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Compare<span class="caret"></span></a>
+							<ul class="dropdown-menu">
+								<li><a href="/compareTeams">Teams</a></li>
+								<li><a href="/compareAlliances">Alliances</a></li>
+							</ul>
+						</li>
+						<li class="dropdown">
+							<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">Analysis<span class="caret"></span></a>
+							<ul class="dropdown-menu">
+								<li><a href="/consistency">Consistency</a></li>
+								<li><a href="/scatter">Compare two stats</a></li>
+								<li py:if="viewer"><a href="/accuracy">Scouting accuracy</a></li>
+							</ul>
+						</li>
+						<li py:if="viewer"><a href="/picklist">Pick lists</a></li>
+						<li py:if="viewer"><a href="/edit">Edit</a></li>
+						<li py:if="not local"><a href="/login">${'Log out' if viewer else 'Log in'}</a></li>
+					</ul>
+				</div>
+				<form class="team-search" method="get" action="/team" role="search">
+					<input type="text" class="form-control" placeholder="Team #" aria-label="Team number" name="n" maxlength="5" inputmode="numeric" pattern="[0-9]+" required="required" autocomplete="off" />
+					<button type="submit" class="btn btn-primary">Go</button>
+				</form>
+				<button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#menu" aria-expanded="false" aria-label="Menu">
+					<span class="icon-bar"></span>
+					<span class="icon-bar"></span>
+					<span class="icon-bar"></span>
+				</button>
+			</div>
+		</nav>
+	</div>
+	<div id="showing">
+		<div class="container">
+			<form method="get" action="/index">
+				<label>Event
+					<select name="e" autocomplete="off">
+						<option py:for="event in events" value="${event['EventCode']}" selected="${'selected' if event['EventCode'] == session['event'] else None}">${event['Name']}</option>
+					</select>
+				</label>
+				<label py:if="modes">Numbers
+					<select name="m" autocomplete="off">
+						<option py:for="mode, text in modes.items()" value="${mode}" title="${text[1]}" selected="${'selected' if mode == session['mode'] else None}">${text[0]}</option>
+					</select>
+				</label>
+			</form>
+		</div>
+	</div>
 </html>

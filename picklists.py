@@ -126,12 +126,10 @@ class PicklistPages:
             if current:
                 weights = json.loads(current["Weights"])
                 parts = self._parts(conn, current["Id"], event, weights)
-            events = conn.execute("SELECT * FROM Events").fetchall()
         finally:
             conn.close()
-        page = server.loader.load("picklist.xhtml").generate(
-            session=cherrypy.session,
-            events=events,
+        return server.render(
+            "picklist.xhtml", current["Name"] if current else "Pick lists",
             lists=found,
             current=current,
             parts=parts,
@@ -143,7 +141,6 @@ class PicklistPages:
             changed=time.strftime("%a %b %d, %I:%M %p", time.localtime(current["Updated"])) if current else "",
             noteLength=NOTE_LENGTH,
         )
-        return page.render("html", doctype="html")
 
     @staticmethod
     def _parts(conn, key, event, weights):

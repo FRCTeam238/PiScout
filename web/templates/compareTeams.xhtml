@@ -3,25 +3,20 @@
 <html xmlns="http://www.w3.org/1999/xhtml"
       xmlns:py="http://genshi.edgewall.org/"
       xmlns:xi="http://www.w3.org/2001/XInclude">
-  
+
 	<xi:include href="head.xhtml" />
 	<body>
-	  <xi:include href="header.xhtml" /> 
-        <div id="body_bg">
-            <div class="container clearfix" align="center">
-                <div id="page_title" align="center">Compare Teams</div>
-                
-                <p class="main">Enter up to 4 teams</p>
-                <form method="get" action="teams">
-                    <div><input class="field" type="text" maxlength="4" name="n1" autocomplete="off"/></div>
-                    <div><input class="field" type="text" maxlength="4" name="n2" autocomplete="off"/></div>
-                    <div><input class="field" type="text" maxlength="4" name="n3" autocomplete="off"/></div>
-                    <div><input class="field" type="text" maxlength="4" name="n4" autocomplete="off"/></div>
-                    <button class="submit" type="submit">Submit</button>
-                </form>
-            </div>
-            <xi:include href="footer.html"/>
-        </div>
-        <div id="bottom_border"></div>
-    </body>
+		<xi:include href="header.xhtml" />
+		<main class="container">
+			<h1 id="page_title">Compare teams</h1>
+			<p class="subtitle">Enter up to 4 teams.</p>
+			<form method="get" action="/teams" class="team-form">
+				<div class="versus">
+					<input py:for="i in (1, 2, 3, 4)" class="form-control" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="5" required="${'required' if i == 1 else None}" name="n${i}" aria-label="Team ${i}" autocomplete="off" />
+				</div>
+				<button class="btn btn-primary" type="submit">Compare</button>
+			</form>
+		</main>
+		<xi:include href="footer.html" />
+	</body>
 </html>

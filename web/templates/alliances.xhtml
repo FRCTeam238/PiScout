@@ -3,71 +3,49 @@
 <html xmlns="http://www.w3.org/1999/xhtml"
       xmlns:py="http://genshi.edgewall.org/"
       xmlns:xi="http://www.w3.org/2001/XInclude">
-  
+
 	<xi:include href="head.xhtml" />
 	<body>
-		<xi:include href="header.xhtml" /> 
-        <div id="body_bg">
-            <div class="container clearfix" align="center">
-                <div id="page_title" align="center">Compare Alliances</div>
-                
-               <div id="alliance_compare_container">
-                    <div class="alliance_compare_cell">
-                        <p style="font-size: 36px; color: #0000B8;">Blue Alliance</p>
-                        <p style="font-size: 24px; color: #0000B8;">${blue_win}% chance to win</p>
-                        <div class="statbox_container">
-                            <div id="apr">
-                                <p style="font-size: 20pt;">Proj. Score</p>
-                                <p style="font-size: 40pt;">${blue_score}</p>
-                                <br />
-                            </div>
-                        </div>
-                        <div py:for="team_data in blue_data" class="comparebox_container">
-							<p><a href="/team?n=${int(team_data[1]['Team'])}" style="font-size: 32px;">${int(team_data[1]['Team'])}</a></p>
-							<div class="statbox_container">
-								<div id="stats">
-									<py:for each="key in columns">
-										<p py:if="key!='Team'" class="statbox">${key}: ${team_data[1][key]}</p>
-									</py:for>
-								</div>
-                        <div id="stats">
-									<py:for each="key in pitColumns">
-										<p class="statbox">${key}: ${team_data[0][key]}</p>
-									</py:for>
-								</div>
-							</div>
-						</div>
-                    </div>                    
-                    <div class="alliance_compare_cell">
-                        <p style="font-size: 36px; color: #B20000;">Red Alliance</p>
-                        <p style="font-size: 24px; color: #B20000;">${red_win}% chance to win</p>
-                        <div class="statbox_container">
-                            <div id="apr">
-                                <p style="font-size: 20pt;">Proj. Score</p>
-                                <p style="font-size: 40pt;">${red_score}</p>
-                                <br />
-                            </div>
-                        </div>
-						<div py:for="team_data in red_data" class="comparebox_container">
-							<p><a href="/team?n=${int(team_data[1]['Team'])}" style="font-size: 32px;">${int(team_data[1]['Team'])}</a></p>
-							<div class="statbox_container">
-								<div id="stats">
-									<py:for each="key in columns">
-										<p py:if="key!='Team'" class="statbox">${key}: ${team_data[1][key]}</p>
-									</py:for>
-								</div>
-                        <div id="stats">
-									<py:for each="key in pitColumns">
-										<p class="statbox">${key}: ${team_data[0][key]}</p>
-									</py:for>
-								</div>
-							</div>
-						</div>
-                    </div>
-                </div>
-            </div>
-            <xi:include href="footer.html"/>
-        </div>
-        <div id="bottom_border"></div>
-    </body>
+		<xi:include href="header.xhtml" />
+		<main class="container">
+			<h1 id="page_title">${title}</h1>
+			<p class="subtitle">Predicted scores, from each team's averages. <button type="button" class="btn btn-default btn-sm" onclick="window.print()">Print</button></p>
+			<p class="print-title"><strong>${title}</strong> ${event_name}</p>
+			<div class="versus">
+				<section py:for="alliance in alliances" class="alliance ${alliance['color']}">
+					<div class="alliance-score">
+						<h2>${alliance['color'].capitalize()} alliance</h2>
+						<div class="points">${alliance['score']}</div>
+						<div>${'%g' % alliance['win']}% chance to win</div>
+					</div>
+					<div class="table-responsive">
+						<table class="table text-center">
+							<thead>
+								<tr>
+									<th><span class="sr-only">Statistic</span></th>
+									<th py:for="team in alliance['teams']" class="${'us' if team['team'] == home else None}">
+										<a href="/team?n=${team['team']}">${team['team']}</a>
+										<span py:if="team['earlier']" class="earlier">All events</span>
+										<span py:if="not team['stats']" class="earlier">Not scouted</span>
+									</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr py:for="column in columns">
+									<td>${pretty(column)}</td>
+									<td py:for="team in alliance['teams']">${team['stats'].get(column, '–')}</td>
+								</tr>
+								<tr class="group"><td colspan="4">Pit scouting</td></tr>
+								<tr py:for="column in pitColumns">
+									<td>${pretty(column)}</td>
+									<td py:for="team in alliance['teams']">${team['pit'][column] or '–'}</td>
+								</tr>
+							</tbody>
+						</table>
+					</div>
+				</section>
+			</div>
+		</main>
+		<xi:include href="footer.html" />
+	</body>
 </html>

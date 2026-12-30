@@ -1,72 +1,26 @@
-$(document).ready(function () {{
-	$("#teamNumberFilter").keyup(function () {{
-	  processFilter();
-	  return false;
-	}});
-	$("#teamFilter").submit(function () {{
-	  processFilter();
-	  return false;
-	}});
-	$('#teamFilter').on('reset', function (e) {{
-	  resetFilter();
-	}});
-	$('#noTeamsInFilter').attr("style", "display: none !important");//hide on load
-	var urlTeamFilter = getUrlParameter('n');
-	if (urlTeamFilter != null && urlTeamFilter.length > 0) {{
-	  $('#teamNumberFilter').val(urlTeamFilter);
-	  processFilter();
-	}}
-	}});
+// The team box on the matches page: shows only that team's matches
+$(document).ready(function () {
+	var box = $('#teamNumberFilter');
 
-	function processFilter() {{
-	var ttf = $('#teamNumberFilter').val();
-	if (ttf == "") {{
-	resetFilter();
-	return false;
-	}}
-	$('#matches > tbody  > tr').each(function () {{
-	var showRow = false;
-	var targetID = $(this).attr('id');
-	$("td[id^=team]", this).each(function () {{
-		var m = $(this).text().trim();
-		if (m == ttf) {{
-			showRow = true;
-		}}
-	}});
-	if (!showRow) {{//end of row
-		$('#' + targetID).attr("style", "display: none !important");
-	}}
-	else {{
-		$('#' + targetID).attr("style", "display: inline-list-item !important");
-	}}
-	showRow = false;//reset
-	}});
-	var totalRow = $('#matches tr:visible').length;
-	if (totalRow <= 1) {{//1=header
-	$('#noTeamsInFilterNumber').html(ttf);
-	$('#noTeamsInFilter').attr("style", "display: inline-list-item !important");
-	}}
-	else {{
-	$('#noTeamsInFilter').attr("style", "display: none !important");
-	}}
-	}}
-	function resetFilter() {{
-	$('#matches > tbody  > tr').each(function () {{
-	var targetID = $(this).attr('id');
-	$('#' + targetID).attr("style", "display: inline-list-item !important");
-	$('#noTeamsInFilter').attr("style", "display: none !important");
-	}});
-	}}
-	function getUrlParameter(sParam) {{
-	var sPageURL = decodeURIComponent(window.location.search.substring(1)),
-	sURLVariables = sPageURL.split('&'),
-	sParameterName,
-	i;
-	for (i = 0; i < sURLVariables.length; i++) {{
-	sParameterName = sURLVariables[i].split('=');
+	function filter() {
+		var team = box.val().trim();
+		var rows = $('#matches > tbody > tr');
+		rows.find('td.team').removeClass('found');
+		rows.each(function () {
+			var cells = $(this).find('td.team').filter(function () { return $(this).text().trim() === team; });
+			if (!cells.hasClass('us')) cells.addClass('found');
+			$(this).toggleClass('hidden', team !== '' && !cells.length);
+		});
+		var none = team !== '' && !rows.not('.hidden').length;
+		$('#noMatches').toggleClass('hidden', !none);
+		$('#matches').parent().toggleClass('hidden', none);
+	}
 
-	if (sParameterName[0] === sParam) {{
-		return sParameterName[1] === undefined ? true : sParameterName[1];
-	}}
-	}}
-	}};
+	box.on('input', filter);
+	$('#teamFilter').on('submit', function (event) { event.preventDefault(); });
+	$('#teamFilter button[data-team]').on('click', function () {
+		box.val($(this).attr('data-team'));
+		filter();
+	});
+	filter();
+});

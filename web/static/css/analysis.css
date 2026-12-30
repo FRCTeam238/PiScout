@@ -1,18 +1,13 @@
-/* Consistency, compare two stats and scouting accuracy pages. Colors follow the dataviz reference palette (light only). */
+/* Consistency, compare two stats and scouting accuracy pages. The charts are black and yellow: yellow always has a black edge, because it is too light to see on white. */
 
 .analysis {
 	--surface: #fff;
-	--ink: #191919;
-	--ink-2: #666;
 	--grid: #e7e7e7;
 	--axis: #c2c2c2;
-	--blue: #257de0;
-	--blue-light: #9dc8f7;
-	--orange: #f47230;
+	--yellow: var(--team-primary-color);
 	padding-bottom: 20px;
 }
 
-.analysis .lead { font-size: 16px; margin: 16px 0 8px; }
 .analysis h3 { margin-top: 28px; }
 .analysis-controls { margin: 10px 0; }
 .analysis-controls label { margin: 0 6px 0 14px; font-weight: 600; }
@@ -40,18 +35,18 @@
 .chart .hit { fill: transparent; }
 .chart .row.on .hit { fill: #f3f3f3; }
 .chart .row:focus { outline: none; }
-.chart .row:focus .hit { fill: #e8f1fc; }
-.chart text.team { fill: #1757ac; font-size: 13px; font-weight: 600; }
+.chart .row:focus .hit { fill: var(--hover); }
+.chart text.team { fill: var(--ink); font-size: 13px; font-weight: 600; }
 .chart a:hover text.team { text-decoration: underline; }
 
-.c-range { stroke: var(--blue-light); stroke-width: 2; stroke-linecap: round; }
-.c-half { fill: var(--blue); }
+.c-range { stroke: #8a8a83; stroke-width: 2; stroke-linecap: round; }
+.c-half { fill: var(--yellow); stroke: #000; stroke-width: 1; }
 .c-median { stroke: var(--ink); stroke-width: 3; stroke-linecap: butt; }
-.c-recent { fill: var(--orange); stroke: #fff; stroke-width: 2; }
+.c-recent { fill: #fff; stroke: #000; stroke-width: 2.5; }
 
 .chart .median-line { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 6 4; }
-.chart .dot { fill: var(--blue); stroke: #fff; stroke-width: 2; }
-.chart .dot.hot { fill: var(--orange); stroke: var(--ink); stroke-width: 2; }
+.chart .dot { fill: #3a3a3a; stroke: #fff; stroke-width: 2; }
+.chart .dot.hot { fill: var(--yellow); stroke: var(--ink); stroke-width: 2; }
 .chart .dot-label { fill: var(--ink); font-size: 11px; }
 .chart .dot-label.hot { font-size: 13px; font-weight: 700; }
 .chart .ring { fill: none; stroke: var(--ink); stroke-width: 1.5; pointer-events: none; }
@@ -77,23 +72,21 @@
 .chart-tip-title { font-weight: 700; color: var(--ink); }
 
 /* Tables */
-.analysis table tr.hl > td { background: #fde4d6; font-weight: 600; }
-.analysis table th { cursor: pointer; }
+.analysis .table > tbody > tr.hl > td { background: var(--team-primary-color); font-weight: 600; }
 
 /* Accuracy */
 .stats { margin: 16px 0; }
 .stat { text-align: center; padding: 8px; }
+.stat-value { font-variant-numeric: tabular-nums; }
 .stat-value { font-size: 44px; font-weight: 600; line-height: 1.1; }
 .stat-label { color: var(--ink-2); }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; }
-.swatch-red { background: #ec4647; }
-.swatch-blue { background: #257de0; }
+.swatch-red { background: var(--red); }
+.swatch-blue { background: var(--blue); }
 
 @media (max-width: 480px) {
-	.analysis .lead { font-size: 14px; }
 	.analysis-controls label { display: block; margin: 6px 0 2px; }
 	.analysis-controls .form-control { width: 100%; }
 	.stat-value { font-size: 30px; }
 	.stat-label { font-size: 12px; }
-	#page_title { font-size: 24pt; }
 }

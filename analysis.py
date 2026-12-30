@@ -19,7 +19,8 @@ STATS = MAIN_STATS + [f for f in game.NUMERIC_FIELDS if f not in MAIN_STATS and 
 
 
 def pretty(name):
-    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", name).capitalize()
+    """AutoFuel -> Auto fuel, AStop -> A stop"""
+    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", name).capitalize()
 
 
 def check_stat(name):
@@ -172,28 +173,25 @@ class AnalysisPages:
         row = conn.execute("SELECT Name FROM Events WHERE EventCode=?", (event,)).fetchone()
         return conn, event, (row["Name"] if row else event)
 
-    def _render(self, conn, template, **values):
-        import server
-
-        events = conn.execute("SELECT * FROM Events").fetchall()
-        page = server.loader.load(template).generate(session=cherrypy.session, events=events, **values)
-        return page.render("html", doctype="html")
-
     @cherrypy.expose()
     def consistency(self, stat="Points"):
+        import server
+
         check_stat(stat)
         conn, event, name = self._open()
         try:
             rows = consistency_rows(metrics.records(conn, event), stat)
-            return self._render(
-                conn, "consistency.xhtml", eventName=name, stat=stat, main=MAIN_STATS, others=[s for s in STATS if s not in MAIN_STATS],
-                pretty=pretty, rows=rows, recent=metrics.RECENT, chart=json_text({"rows": rows, "label": pretty(stat), "recent": metrics.RECENT}),
+            return server.render(
+                "consistency.xhtml", "Consistency", eventName=name, stat=stat, main=MAIN_STATS, others=[s for s in STATS if s not in MAIN_STATS],
+                rows=rows, recent=metrics.RECENT, chart=json_text({"rows": rows, "label": pretty(stat), "recent": metrics.RECENT}),
             )
         finally:
             conn.close()
 
     @cherrypy.expose()
     def scatter(self, x="", y="", mode="Averages"):
+        import server
+
         if mode not in ("Averages", "Season"):
             raise cherrypy.HTTPError(400, "Unknown mode")
         default = scatter_default("TelePoints", "Defense")
@@ -201,9 +199,9 @@ class AnalysisPages:
         conn, event, name = self._open()
         try:
             rows = scatter_rows(conn, event, x, y, mode)
-            return self._render(
-                conn, "scatter.xhtml", eventName=name, x=x, y=y, mode=mode, main=MAIN_STATS, others=[s for s in STATS if s not in MAIN_STATS],
-                pretty=pretty, rows=rows, chart=json_text({"rows": rows, "x": pretty(x), "y": pretty(y), "medians": medians(rows)}),
+            return server.render(
+                "scatter.xhtml", "Compare two stats", eventName=name, x=x, y=y, mode=mode, main=MAIN_STATS, others=[s for s in STATS if s not in MAIN_STATS],
+                rows=rows, chart=json_text({"rows": rows, "x": pretty(x), "y": pretty(y), "medians": medians(rows)}),
             )
         finally:
             conn.close()
@@ -218,8 +216,8 @@ class AnalysisPages:
         try:
             rows, official = compare(tba.matches(event), scouted_points(conn, event))
             worst = sorted(rows, key=lambda r: (-abs(r["difference"]), r["match"]))[:WORST_SHOWN]
-            return self._render(
-                conn, "accuracy.xhtml", eventName=name, official=official, head=headline(rows), worst=worst,
+            return server.render(
+                "accuracy.xhtml", "Scouting accuracy", eventName=name, official=official, head=headline(rows), worst=worst,
                 scouts=scout_table(rows), minimum=MIN_SCOUT_MATCHES,
             )
         finally:

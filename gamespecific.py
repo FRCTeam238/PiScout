@@ -32,7 +32,7 @@ PIT_DISPLAY_FIELDS = {column: 0 for name in season.PIT_DISPLAY for column in _pi
 def pitValue(name, value):
     """A pit answer as shown on the website"""
     if _pit_kinds.get(name) == "bool":
-        return "TRUE" if value else "FALSE"
+        return "Yes" if value else "No"
     return value
 
 

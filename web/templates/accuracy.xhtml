@@ -7,12 +7,11 @@
 	<xi:include href="head.xhtml" />
 	<body>
 	  <xi:include href="header.xhtml" />
-		<link href="./static/css/analysis.css" rel="stylesheet" type="text/css" />
-		<script src="./static/js/analysis.js"></script>
-		<div id="body_bg">
-			<div class="container clearfix">
-				<div id="page_title" align="center">Scouting accuracy</div>
-				<div id="table_container" class="analysis">
+		<link href="/static/css/analysis.css" rel="stylesheet" type="text/css" />
+		<script src="/static/js/analysis.js"></script>
+		<main class="container">
+				<h1 id="page_title">Scouting accuracy</h1>
+				<div class="analysis">
 					<py:choose>
 					<div py:when="not official" class="alert alert-info">
 						<p>${eventName} has no official scores saved yet.</p>
@@ -22,7 +21,7 @@
 						<p>${official} alliances have official scores, but none of them has all three robots scouted yet (flagged records don't count).</p>
 					</div>
 					<py:otherwise>
-					<p class="lead">${eventName}: scouted scores compared with the official score, leaving out fouls and adjustments because scouts can't see them.</p>
+					<p class="subtitle">${eventName}: scouted scores compared with the official score, leaving out fouls and adjustments because scouts can't see them.</p>
 
 					<div class="stats row">
 						<div class="stat col-xs-4"><div class="stat-value">${head['count']}</div><div class="stat-label">Alliances compared</div></div>
@@ -38,23 +37,23 @@
 
 					<h3>Alliances furthest off</h3>
 					<div class="table-responsive">
-					<table class="table table-striped table-hover text-center tablesorter tablesorter-default" id="worst">
+					<table class="table text-center pinned" data-sort="" id="worst">
 						<thead>
 							<tr>
-								<th class="text-center">Match</th>
-								<th class="text-center">Alliance</th>
-								<th class="text-center">Teams (open to edit)</th>
-								<th class="text-center">Scouts</th>
-								<th class="text-center">Official</th>
-								<th class="text-center">Scouted</th>
-								<th class="text-center">Difference</th>
+								<th class="low-first">Match</th>
+								<th>Alliance</th>
+								<th>Teams (open to edit)</th>
+								<th>Scouts</th>
+								<th>Official</th>
+								<th>Scouted</th>
+								<th>Difference</th>
 							</tr>
 						</thead>
 						<tbody>
 							<tr py:for="r in worst">
 								<td>${r['match']}</td>
 								<td><span class="swatch swatch-${r['color']}"></span> ${r['color'].capitalize()}</td>
-								<td><py:for each="i, t in enumerate(r['teams'])"><a href="edit?key=${t['key']}">${t['team']}</a><py:if test="i &lt; 2">, </py:if></py:for></td>
+								<td><py:for each="i, t in enumerate(r['teams'])"><a href="/edit?key=${t['key']}">${t['team']}</a><py:if test="i &lt; 2">, </py:if></py:for></td>
 								<td>${', '.join(r['scouts'])}</td>
 								<td>${r['official']}</td>
 								<td>${r['scouted']}</td>
@@ -71,13 +70,13 @@
 					</p>
 					<p py:if="not scouts" class="analysis-empty">No scout has ${minimum} compared matches yet.</p>
 					<div class="table-responsive" py:if="scouts">
-					<table class="table table-striped table-hover text-center tablesorter tablesorter-default" id="scouts">
+					<table class="table text-center pinned" data-sort="" id="scouts">
 						<thead>
 							<tr>
-								<th class="text-center">Scout</th>
-								<th class="text-center">Matches</th>
-								<th class="text-center">Average difference</th>
-								<th class="text-center">Average error</th>
+								<th>Scout</th>
+								<th>Matches</th>
+								<th>Average difference</th>
+								<th>Average error</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -91,17 +90,10 @@
 					</table>
 					</div>
 					<p class="analysis-note" py:if="scouts">Only scouts with at least ${minimum} compared matches are shown. Difference is scouted minus official, so plus means too high. Error ignores the direction.</p>
-					<script>
-					$( document ).ready(function() {
-						$('.tablesorter').tablesorter();
-					});
-					</script>
 					</py:otherwise>
 					</py:choose>
 				</div>
-			</div>
-			<xi:include href="footer.html"/>
-		</div>
-	  <div id="bottom_border"></div>
+			</main>
+			<xi:include href="footer.html" />
     </body>
 </html>

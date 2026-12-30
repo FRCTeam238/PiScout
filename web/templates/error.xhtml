@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:py="http://genshi.edgewall.org/"
+      xmlns:xi="http://www.w3.org/2001/XInclude">
+
+	<xi:include href="head.xhtml" />
+	<body>
+		<xi:include href="header.xhtml" />
+		<main class="container">
+			<h1 id="page_title">${'Please log in' if status.startswith('401') else 'Something went wrong'}</h1>
+			<p class="empty">${message}</p>
+			<p>
+				<a py:if="status.startswith('401') and not local" class="btn btn-primary" href="/login">Log in</a>
+				<a class="btn btn-default" href="/index">Home</a>
+			</p>
+			<details py:if="details" class="box"><summary>Details for whoever fixes it (${status})</summary><div><pre>${details}</pre></div></details>
+		</main>
+		<xi:include href="footer.html" />
+	</body>
+</html>

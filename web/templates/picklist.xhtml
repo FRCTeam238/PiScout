@@ -7,14 +7,13 @@
 	<xi:include href="head.xhtml" />
 	<body>
 		<xi:include href="header.xhtml" />
-		<link href="./static/css/picklist.css" rel="stylesheet" type="text/css" />
-		<script src="./static/js/jquery-ui.min.js"></script>
-		<script src="./static/js/jquery.ui.touch-punch.min.js"></script>
-		<script src="./static/js/picklist.js"></script>
-		<div id="body_bg">
-			<div class="container clearfix">
-				<div id="page_title" align="center">${current['Name'] if current else 'Pick lists'}</div>
-				<p align="center">${session['event']} - ${session['mode']}</p>
+		<link href="/static/css/picklist.css" rel="stylesheet" type="text/css" />
+		<script src="/static/js/jquery-ui.min.js"></script>
+		<script src="/static/js/jquery.ui.touch-punch.min.js"></script>
+		<script src="/static/js/picklist.js"></script>
+		<main class="container">
+				<h1 id="page_title">${current['Name'] if current else 'Pick lists'}</h1>
+				<p class="subtitle">${mode_text}.<span py:if="current"> Last changed ${changed}.</span></p>
 
 				<ul class="nav nav-pills picklist-tabs">
 					<li py:for="row in lists" class="${'active' if row['Id'] == current['Id'] else None}"><a href="picklist?id=${row['Id']}">${row['Name']}</a></li>
@@ -30,7 +29,6 @@
 				<p py:if="not lists">There are no pick lists for this event yet.</p>
 
 				<div py:if="current" id="picklist" data-id="${current['Id']}" data-updated="${repr(current['Updated'])}" data-editable="${'yes' if editable else ''}">
-					<p class="text-muted">Last changed ${changed}.</p>
 
 					<py:def function="teamTable(status, title, empty)">
 						<h3>${title} <small>${len(parts[status])}</small></h3>
@@ -40,14 +38,14 @@
 									<tr>
 										<th py:if="editable" class="sorter-false">Move</th>
 										<th py:if="status" class="sorter-false">#</th>
-										<th>Team</th>
+										<th class="low-first">Team</th>
 										<th class="sorter-false">Note</th>
 										<th py:if="weights">Score</th>
-										<th py:for="column in columns">${column}</th>
+										<th py:for="column in columns">${pretty(column)}</th>
 									</tr>
 								</thead>
 								<tbody data-status="${status}">
-									<tr py:for="row in parts[status]" data-team="${row['team']}">
+									<tr py:for="row in parts[status]" data-team="${row['team']}" class="${'us' if row['team'] == home else None}">
 										<td py:if="editable" class="picklist-buttons">
 											<span class="handle" title="Drag to move" aria-hidden="true">&#9776;</span>
 											<button type="button" class="btn btn-xs btn-default" data-to="Pick" title="Add to the end of the list">Pick</button>
@@ -55,7 +53,7 @@
 											<button type="button" class="btn btn-xs btn-default" data-to="" title="Take off the list">Remove</button>
 										</td>
 										<td py:if="status" class="rank"></td>
-										<td><a href="team?n=${row['team']}">${row['team']}</a></td>
+										<td class="team"><a href="/team?n=${row['team']}">${row['team']}</a></td>
 										<td class="note">
 											<input py:if="editable" class="form-control input-sm" maxlength="${noteLength}" value="${row['note']}" aria-label="Note for ${row['team']}" />
 											<py:if test="not editable">${row['note']}</py:if>
@@ -73,15 +71,15 @@
 					${teamTable('', 'Other teams', 'Drag teams here to take them off the list')}
 					${teamTable('DNP', 'Do not pick', 'Drag teams here, or use the DNP buttons')}
 
-					<details class="picklist-settings" open="${'open' if weights and not editable else None}">
+					<details class="picklist-settings box" open="${'open' if weights and not editable else None}">
 						<summary>How teams are scored</summary>
-						<p>Give each statistic a weight for how much it matters to this list. Use a negative number if less is better. Each statistic is scaled from the event's lowest team to its highest, and the score goes from 0 to 100. It's always based on averages at this event.</p>
+						<div><p>Give each statistic a weight for how much it matters to this list. Use a negative number if less is better. Each statistic is scaled from the event's lowest team to its highest, and the score goes from 0 to 100. It's always based on averages at this event.</p>
 						<form id="weights" class="form-inline">
-							<label py:for="field in weightable">${field}
+							<label py:for="field in weightable"><span>${pretty(field)}</span>
 								<input class="form-control input-sm" type="number" step="any" name="${field}" value="${'%g' % weights[field] if field in weights else ''}" disabled="${None if editable else 'disabled'}" />
 							</label>
-							<button py:if="editable" class="btn btn-default" type="submit">Save weights</button>
-						</form>
+							<button py:if="editable" class="btn btn-primary" type="submit">Save weights</button>
+						</form></div>
 					</details>
 
 					<p py:if="editable">
@@ -89,9 +87,7 @@
 						<button type="button" class="btn btn-danger" id="delete">Delete this list</button>
 					</p>
 				</div>
-			</div>
-			<xi:include href="footer.html"/>
-		</div>
-		<div id="bottom_border"></div>
+			</main>
+			<xi:include href="footer.html" />
 	</body>
 </html>
