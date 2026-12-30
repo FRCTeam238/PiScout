@@ -99,6 +99,7 @@ def copyPicklists():
 
 
 if __name__ == "__main__":
+    serverinfo.check()
     try:
         print("\n".join(upload(everything=True)) or "There is nothing to upload.")
     except requests.RequestException as e:

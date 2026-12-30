@@ -23,3 +23,6 @@ pitQueue.txt
 
 # Copies made by devserver.py
 dev/
+
+# Passwords and keys
+private.ini

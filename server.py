@@ -867,6 +867,7 @@ def start(config):
 
 
 def main():
+    serverinfo.check()
     # Determine which config to launch based on command line args
     try:
         if len(sys.argv) > 1:

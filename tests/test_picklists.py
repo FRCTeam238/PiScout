@@ -145,14 +145,14 @@ class PicklistTest(WithMatches):
             sent.append(values["files"]["file"][1])
             return reply("OK")
 
-        with mock.patch("upload.requests.post", post), mock.patch.object(upload, "_copied", None):
+        with mock.patch("upload.requests.post", post), mock.patch.object(upload, "_copied", None), mock.patch.object(serverinfo, "SERVER", "http://remote.test"):
             self.assertIn("1 picklist copied", upload.copyPicklists()[0])
             self.assertEqual(upload.copyPicklists(), [])
         self.assertEqual(json.loads(sent[0]), bundle)
 
     def test_no_connection_or_wifi_login_page(self):
         for answer in ({"side_effect": upload.requests.ConnectionError}, {"return_value": reply("<html>Log in</html>")}):
-            with mock.patch("upload.requests.post", **answer), mock.patch.object(upload, "_copied", None):
+            with mock.patch("upload.requests.post", **answer), mock.patch.object(upload, "_copied", None), mock.patch.object(serverinfo, "SERVER", "http://remote.test"):
                 self.assertEqual(upload.copyPicklists(), [])
 
 

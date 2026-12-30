@@ -15,6 +15,10 @@ PiScout runs in two places:
 
 Both run the same code. Install it with `pip install -r requirements.txt`.
 
+The passwords, Blue Alliance key and cloud server address go in `private.ini`, which is never committed. The first time PiScout starts it makes that file and stops, so you can fill it in. The passwords have to be the same in both places.
+
+If a server's `serverinfo.py` was edited for its own passwords, copy them somewhere, run `git checkout serverinfo.py`, then update and put them in `private.ini`.
+
 ### The week before an event
 Do this with internet.
 
@@ -35,7 +39,7 @@ If the laptop gets internet, even briefly through a phone, two things happen wit
 
 If there's never a connection, the schedule can be typed up as a CSV with the headings `Match`, `Red 1`, `Red 2`, `Red 3`, `Blue 1`, `Blue 2` and `Blue 3`, and copied into `Sheets`.
 
-`RunUpload.bat` sends the current event again, such as after replacing the cloud server. The address is `SERVER` in `serverinfo.py`. Make it `""` to never upload.
+`RunUpload.bat` sends the current event again, such as after replacing the cloud server. The address is `SERVER` in `private.ini`. Leave it blank to never upload.
 
 ## Picklists
 Make these on the cloud server, so everyone can see them on a phone. The team password can read them and the admin password can edit them.
@@ -43,7 +47,7 @@ Make these on the cloud server, so everyone can see them on a phone. The team pa
 - Each event can have any number of lists, such as "First pick" and "Defense". Each one has its own order, do-not-pick list, notes and weights.
 - Drag teams by the handle or use the buttons. Several people can edit the same list at once. An open page picks up other people's changes within about ten seconds.
 - **How teams are scored** gives each statistic a weight, and shows a score from 0 to 100 for each team. The list is never reordered by score. It's there to compare against.
-- The pit laptop gets a copy of the current event's lists about once a minute while it has a connection, and keeps showing the last one without it. It can't edit them, unless `SERVER` is `""`.
+- The pit laptop gets a copy of the current event's lists about once a minute while it has a connection, and keeps showing the last one without it. It can't edit them, unless `SERVER` is blank.
 
 ## Alliance selection
 **Alliance selection**, in the Picking menu, takes teams off the pick lists as they're picked, so the best team left is always at the top. Everyone with the page open sees changes within a couple of seconds.

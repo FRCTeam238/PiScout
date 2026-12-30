@@ -12,13 +12,16 @@ import time
 
 import requests
 
+import serverinfo
+
 URL = "https://www.thebluealliance.com/api/v3/"
-KEY = "n8QdCIF7LROZiZFI7ymlX0fshMBL15uAzEkBgtP1JgUpconm2Wf49pjYgbYMstBF"
 FOLDER = "cache"
 WAIT = 4  # the most seconds a page waits for an answer. It doesn't wait at all while offline
 FRESH = 60  # seconds before the same thing is looked up again
 
 online = None  # None until the first lookup finishes or takes too long
+
+_refused = False  # whether the message about the key has been shown
 
 _lock = threading.Lock()
 _running = {}
@@ -46,11 +49,14 @@ def _save(path, data):
 
 
 def _fetch(path):
-    global online
+    global online, _refused
     try:
-        reply = requests.get(URL + path, headers={"X-TBA-Auth-Key": KEY}, timeout=(5, 15))
+        reply = requests.get(URL + path, headers={"X-TBA-Auth-Key": serverinfo.TBA_KEY}, timeout=(5, 15))
         data = reply.json()  # a Wi-Fi login page isn't JSON
         online = True
+        if reply.status_code == 401 and not _refused:
+            _refused = True
+            print("The Blue Alliance didn't accept the TBA_KEY in private.ini, so nothing new can come from it.")
         if reply.status_code == 200 and data:  # keep what we have if there's nothing published
             _save(path, data)
     except (requests.RequestException, ValueError):
