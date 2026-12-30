@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:py="http://genshi.edgewall.org/"
+      xmlns:xi="http://www.w3.org/2001/XInclude">
+
+	<xi:include href="head.xhtml" />
+	<body>
+		<xi:include href="header.xhtml" />
+		<main class="container">
+			<h1 id="page_title">Check records</h1>
+			<p class="subtitle">Records from ${eventName} that don't match the official results. Choose a team to correct its record.</p>
+
+			<div py:if="not official" class="alert alert-info">
+				<p>${eventName} has no official scores saved yet, so <py:choose><py:when test="scheduled">only team numbers can be checked</py:when><py:otherwise>nothing can be checked</py:otherwise></py:choose>. PiScout saves them from The Blue Alliance whenever it has internet.</p>
+			</div>
+			<p py:if="official and not (scores or wrong_teams or disagreements or missing)" class="empty">Nothing looks wrong.</p>
+
+			<section py:if="scores" id="scores">
+				<h2>Scores that are far off <small>${len(scores)}</small></h2>
+				<p py:if="not unreliable" class="subtitle">These don't count towards the statistics until they're sorted out. Correct a record and the alliance counts again as soon as its score is close. If only one record is bad, set it to Left out and the other two count again.</p>
+				<p py:if="unreliable" class="alert alert-danger">A lot of alliances are far off, so the form or the scoring is more likely to be wrong than the scouts. All of these still count towards the statistics.</p>
+				<div class="review-list">
+					<div py:for="r in scores" class="card review review-${r['color']}">
+						<h3>Match ${r['match']}, ${r['color']}</h3>
+						<p>Scouted <strong>${'%g' % r['scouted']}</strong>, official <strong>${'%g' % r['official']}</strong></p>
+						<ul>
+							<li py:for="t in r['teams']">
+								<a href="/edit?key=${quote(t['key'])}">${t['team']}</a>
+								<span>${'%g' % t['points']} points<py:if test="t['usual'] is not None">, usually ${t['usual']}</py:if></span>
+								<em py:if="t['team'] == r['unusual']">Most unusual</em>
+							</li>
+						</ul>
+						<button type="button" class="btn btn-default btn-sm" data-keys="${json([t['key'] for t in r['teams']])}">${"They're right" if unreliable else "They're right, count them"}</button>
+					</div>
+				</div>
+			</section>
+
+			<section py:if="wrong_teams" id="wrong_teams">
+				<h2>Teams that weren't in the match <small>${len(wrong_teams)}</small></h2>
+				<p class="subtitle">These don't count towards the statistics until the team or match number is corrected.</p>
+				<div class="table-responsive">
+					<table class="table text-center pinned">
+						<thead><tr><th>Match</th><th>Team</th><th>Position</th><th>Should probably be</th></tr></thead>
+						<tbody>
+							<tr py:for="r in wrong_teams">
+								<td>${r['match']}</td>
+								<td class="team"><a href="/edit?key=${quote(r['key'])}">${r['team']}</a></td>
+								<td>${r['robot']}</td>
+								<td>${r['expected'] or ' or '.join(str(t) for t in r['missing']) or 'Nobody, all six teams have a record'}</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section py:if="disagreements" id="disagreements">
+				<h2>Different from the referees <small>${len(disagreements)}</small></h2>
+				<p class="subtitle">These still count towards the statistics.</p>
+				<div class="table-responsive">
+					<table class="table text-center pinned">
+						<thead><tr><th>Match</th><th>Team</th><th>Question</th><th>Scouted</th><th>Official</th><th></th></tr></thead>
+						<tbody>
+							<tr py:for="r in disagreements">
+								<td>${r['match']}</td>
+								<td class="team"><a href="/edit?key=${quote(r['key'])}">${r['team']}</a></td>
+								<td>${r['question']}</td>
+								<td>${pretty(r['scouted'])}</td>
+								<td>${pretty(r['official'])}</td>
+								<td><button type="button" class="btn btn-default btn-xs" data-keys="${json([r['key']])}">Keep as is</button></td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section py:if="missing" id="missing">
+				<h2>Not scouted <small>${sum(len(teams) for match, teams in missing)}</small></h2>
+				<p class="subtitle">Teams with no record, up to the last match that was scouted. Look for a QR code that wasn't scanned.</p>
+				<div class="table-responsive">
+					<table class="table text-center pinned">
+						<thead><tr><th>Match</th><th>Teams</th></tr></thead>
+						<tbody>
+							<tr py:for="match, teams in missing">
+								<td>${match}</td>
+								<td>${', '.join(str(t) for t in teams)}</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<script>
+				$('button[data-keys]').on('click', function () {
+					$(this).prop('disabled', true);
+					$.ajax('/confirm', { method: 'POST', traditional: true, data: { keys: $(this).data('keys') } })
+						.done(function () { location.reload(); })
+						.fail(function () { alert("That wasn't saved. Check that you're logged in."); location.reload(); });
+				});
+			</script>
+		</main>
+		<xi:include href="footer.html" />
+	</body>
+</html>

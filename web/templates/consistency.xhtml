@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:py="http://genshi.edgewall.org/"
+      xmlns:xi="http://www.w3.org/2001/XInclude">
+
+	<xi:include href="head.xhtml" />
+	<body>
+	  <xi:include href="header.xhtml" />
+		<link href="/static/css/analysis.css" rel="stylesheet" type="text/css" />
+		<script src="/static/js/analysis.js"></script>
+		<main class="container">
+				<h1 id="page_title">Consistency</h1>
+				<div class="analysis">
+					<p class="subtitle">${eventName}: how steady each team is at one thing. The thick bar covers the middle half of its matches.</p>
+
+					<form method="get" action="consistency" class="form-inline analysis-controls">
+						<label for="stat">Statistic</label>
+						<select name="stat" id="stat" class="form-control" onchange="this.form.submit()">
+							<optgroup label="Main statistics">
+								<option py:for="s in main" value="${s}" py:attrs="{'selected': 'selected' if s == stat else None}">${pretty(s)}</option>
+							</optgroup>
+							<optgroup label="All others">
+								<option py:for="s in others" value="${s}" py:attrs="{'selected': 'selected' if s == stat else None}">${pretty(s)}</option>
+							</optgroup>
+						</select>
+						<noscript><button type="submit" class="btn btn-default">Show</button></noscript>
+						<label for="sort">Sort by</label>
+						<select id="sort" class="form-control">
+							<option value="median">Median</option>
+							<option value="average">Average</option>
+							<option value="best">Best match</option>
+							<option value="worst">Worst match</option>
+							<option value="recent">Last ${recent} matches</option>
+							<option value="consistent">Most consistent</option>
+						</select>
+					</form>
+
+					<py:choose>
+					<p py:when="not rows" class="analysis-empty">There are no scouted matches for this event yet.</p>
+					<py:otherwise>
+					<ul class="legend list-inline">
+						<li><svg width="30" height="12" aria-hidden="true"><line x1="1" x2="29" y1="6" y2="6" class="c-range"/></svg> Worst to best match</li>
+						<li><svg width="30" height="12" aria-hidden="true"><rect x="3" y="1" width="24" height="10" rx="3" class="c-half"/></svg> Middle half of matches</li>
+						<li><svg width="12" height="14" aria-hidden="true"><line x1="6" x2="6" y1="0" y2="14" class="c-median"/></svg> Median</li>
+						<li><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" class="c-recent"/></svg> Average of last ${recent} matches</li>
+					</ul>
+					<div id="consistency-chart" class="chart" data-chart="${chart}"></div>
+					<h3>The same numbers</h3>
+					<div class="table-responsive long">
+					<table class="table text-center pinned" data-sort="4,1">
+						<thead>
+							<tr>
+								<th class="low-first">Team</th>
+								<th>Matches</th>
+								<th>Worst</th>
+								<th>Middle half from</th>
+								<th>Median</th>
+								<th>Middle half to</th>
+								<th>Best</th>
+								<th>Average</th>
+								<th>Last ${recent}</th>
+								<th>Middle half width</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr py:for="r in rows" class="${'us' if r['team'] == home else None}">
+								<td class="team"><a href="/team?n=${r['team']}">${r['team']}</a></td>
+								<td>${r['matches']}</td>
+								<td>${r['worst']}</td>
+								<td>${r['low']}</td>
+								<td>${r['median']}</td>
+								<td>${r['high']}</td>
+								<td>${r['best']}</td>
+								<td>${r['average']}</td>
+								<td>${r['recent']}</td>
+								<td>${r['width']}</td>
+							</tr>
+						</tbody>
+					</table>
+					</div>
+					</py:otherwise>
+					</py:choose>
+				</div>
+			</main>
+			<xi:include href="footer.html" />
+    </body>
+</html>

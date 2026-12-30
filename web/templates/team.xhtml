@@ -3,213 +3,90 @@
 <html xmlns="http://www.w3.org/1999/xhtml"
       xmlns:py="http://genshi.edgewall.org/"
       xmlns:xi="http://www.w3.org/2001/XInclude">
-  
+
 	<xi:include href="head.xhtml" />
 	<body>
-		<xi:include href="header.xhtml" /> 
-		<div id="body_bg">
-				<script src="./static/js/amcharts.js"></script>
-				<script src="./static/js/serial.js"></script>
-		        <script>
-					var chart;
-					var graph;
+		<xi:include href="header.xhtml" />
+		<main class="container">
+			<script src="/static/js/amcharts.js"></script>
+			<script src="/static/js/serial.js"></script>
+			<script src="/static/js/matchChart.js"></script>
+			<h1 id="page_title">Team ${team}</h1>
+			<p class="subtitle"><a href="/matches?n=${team}">This team's match schedule</a></p>
 
-					var chartData = ${chartData}
-					
-					let color = ["#637bb6", "#187a2e", "#ff6600", "#fcd202", "#ff0000", "#cc00ff", "#663300", "#00ffff"]
+			<py:def function="tiles(row, names, small=False)">
+				<dl class="tiles${' small' if small else ''}">
+					<div py:for="name in names" class="tile"><dt>${pretty(name)}</dt><dd>${row[name]}</dd></div>
+				</dl>
+			</py:def>
 
-					AmCharts.ready(function () {
-						// SERIAL CHART
-						chart = new AmCharts.AmSerialChart();
+			<h2>This event <small py:if="averages and session['mode'] != 'Season'">${mode_text}</small></h2>
+			<p py:if="not averages" class="empty">Team ${team} hasn't been scouted at this event yet.</p>
+			<py:if test="averages">${tiles(averages, [c for c in columns if c != 'Team'])}</py:if>
+			<py:if test="old_averages">
+				<h2>This season <small>Latest matches at any event</small></h2>
+				${tiles(old_averages, [c for c in columns if c != 'Team'])}
+			</py:if>
 
-						chart.dataProvider = chartData;
-						chart.marginLeft = 10;
-						chart.categoryField = "match";
+			<details py:if="pitScout" class="box">
+				<summary>Pit scouting</summary>
+				<div>${tiles(pitScout, [c for c in pitColumns if c != 'TeamNumber'], True)}</div>
+			</details>
 
-						// AXES
-						// category
-						var categoryAxis = chart.categoryAxis;
-						categoryAxis.dashLength = 3;
-						categoryAxis.minorGridEnabled = true;
-						categoryAxis.minorGridAlpha = 0.1;
-
-						// value
-						var valueAxis = new AmCharts.ValueAxis();
-						valueAxis.position = "left";
-						valueAxis.axisColor = "#111111";
-						valueAxis.gridAlpha = 0;
-						valueAxis.axisThickness = 2;
-						chart.addValueAxis(valueAxis)
-
-						var valueAxis2 = new AmCharts.ValueAxis();
-						valueAxis2.position = "right";
-						valueAxis2.axisColor = "#FCD202";
-						valueAxis2.gridAlpha = 0;
-						valueAxis2.axisThickness = 2;
-						chart.addValueAxis(valueAxis2);
-
-						// GRAPHS
-						<py:for each="index, field in enumerate(chartFields)">
-							<py:if test="field != 'match'">
-								// GRAPH
-								graph${index} = new AmCharts.AmGraph();
-								graph${index}.title = "${field}";
-								graph${index}.valueAxis = valueAxis;
-								graph${index}.type = "smoothedLine"; // this line makes the graph smoothed line.
-								graph${index}.lineColor = color[${index-1}];
-								graph${index}.bullet = "round";
-								graph${index}.bulletSize = 8;
-								graph${index}.bulletBorderColor = "#FFFFFF";
-								graph${index}.bulletBorderAlpha = 1;
-								graph${index}.bulletBorderThickness = 2;
-								graph${index}.lineThickness = 2;
-								graph${index}.valueField = "${field}";
-								graph${index}.balloonText = "${field}: [[value]]";
-								chart.addGraph(graph${index});
-							</py:if>
-						</py:for>
-
-						
-						// CURSOR
-						var chartCursor = new AmCharts.ChartCursor();
-						chartCursor.cursorAlpha = 0;
-						chartCursor.cursorPosition = "mouse";
-						chart.addChartCursor(chartCursor);
-
-						var legend = new AmCharts.AmLegend();
-						legend.marginLeft = 110;
-						legend.useGraphSettings = true;
-						chart.addLegend(legend);
-						chart.creditsPosition = "bottom-right";
-
-						// WRITE
-						chart.write("chartdiv");
-					});
-
-					function flag(m, f)
-					{
-                  if(f == 0)
-                  {
-                     f == 1;
-                  } else
-                  {
-                     f == 0;
-                  }
-                     
-						$.post(
-							"flag",
-							{num: ${int(averages['Team'])}, match: m, flagval: f},
-							function(data) {window.location.reload(true);}
-						);
-					}
-				</script>
-				
-            <div class="container clearfix">
-                <div id="page_title" align="center">Team - ${int(averages['Team'])} - ${session['mode']}</div>
-                <div py:if="old_averages" class="comparebox_container">
-					<p style="font-size: 32px;">Season - ${int(old_averages['Team'])}</p>
-					<div class="statbox_container">
-						<div id="stats">
-							<py:for each="key in columns">
-								<p py:if="key != 'Team'" class="statbox">${key}: ${old_averages[key]}</p>
-							</py:for>
-						</div>
-					</div>
-				</div>
-				<div class="comparebox_container">
-                    <p style="font-size: 32px;">This Event</p>
-                    <div class="statbox_container">
-                        <div id="stats">
-							<py:for each="key in columns">
-								<p py:if="key != 'Team'" class="statbox">${key}: ${averages[key]}</p>
-							</py:for>
-						</div>
-					</div>
-				</div>
-            <div class="text-center">
-               <button type="button" class="btn btn-primary" data-toggle="collapse" data-target="#pitScout">Pit Scout</button>
-            </div>
-				<div py:if="pitScout" class="text-center collapse" id="pitScout">
-					<p style="font-size: 32px;">Pit Scout</p>
-					<div class="statbox_container">
-						<div id="stats">
-							<py:for each="key in pitColumns">
-								<p py:if="key != 'TeamNumber'" class="statbox">${key}: ${pitScout[key]}</p>
-							</py:for>
-						</div>
-					</div>
-				</div>
-                <div id="chartdiv" style="height:400px; margin: 0 auto;"></div>
-                <div id="table_container" class="team_table"> 				
-                    <table class="table table-striped table-hover text-center" role="grid">
-                        <thead>
-                            <tr role="row">
-                                <th class="hidden-xs col-sm-1 text-center" data-column="0" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none;" aria-label="Match"><div class="tablesorter-header-inner">Match</div></th>
-                                <th class="col-xs-3 hidden-sm hidden-md hidden-lg hidden-xl text-center" data-column="0" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none;" aria-label="Match"><div class="tablesorter-header-inner">M</div></th>
-                                
-                                
-                                <th class="col-xs-3 col-sm-2 text-center" data-column="1" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none;" aria-label="Auto"><div class="tablesorter-header-inner">Auto</div></th>
-                                <th class="col-xs-3 col-sm-2 text-center" data-column="2" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none;" aria-label="Tele1"><div class="tablesorter-header-inner">Tele1</div></th>
-                                <th class="Col-xs-3 col-sm-2 text-center" data-column="3" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none;" aria-label="Tele2"><div class="tablesorter-header-inner">Tele2</div></th>
-                                
-                                
-                                <th class="col-xs-3 col-sm-2 text-center" data-column="4" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none;" aria-label="Match"><div class="tablesorter-header-inner">Other</div></th>
-                                <th class="col-xs-3 col-sm-2 text-center" data-column="5" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none;" aria-label="Match"><div class="tablesorter-header-inner">Comment</div></th>
-                                <th class="hidden-xs col-sm-1 text-center" data-column="6" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none;" aria-label="Match"><div class="tablesorter-header-inner">Flag</div></th>
-                            </tr>
-                        </thead>
-                        <tbody aria-live="polite" aria-relevant="all">
-							<py:for each="entry in matches">
-								<tr role="row" py:attrs="entry['FlagAttr']">
-									<td>${entry['Match']}</td>
-									<td>${entry['Text']['auto']}</td>
-									<td>${entry['Text']['teleop1']}</td>
-									<td>${entry['Text']['teleop2']}</td>
-									<td>${entry['Text']['other']}</td>
-                           <py:choose test="auth">
-                              <td py:when="1">${entry['Comment']}</td>
-                              <td py:otherwise=""></td>
-                           </py:choose>
-									<td><a class="flag" href="javascript:flag(${entry['Match']}, ${entry['Flag']});">X</a></td>
-								</tr>
-							</py:for>
-                        </tbody>
-                    </table>
-                </div>
-				<py:if test="image">
-					<br/>
-					<div style="text-align: center">
-						<p style="font-size: 32px;">Image</p>
-						<img src="${image}" referrerpolicy="no-referrer"></img>
-					</div>
-					<br />
-				</py:if>
-               <div py:if="auth" style="text-align: center; margin: 0 auto;">
-                       <p style="font-size: 32px; font-weight: bold">Comments</p>
-                       <br />
-              
-                  <py:if test="comments">
-                        <div class="commentbox">
-                           <py:for each="comment in comments">
-                              <p>${comment}</p>
-                           </py:for>
-                        </div>
-                  </py:if>
-                  <div>
-                     <form style="width: 100%;" method="post" action="submit">
-                        <input name="team" value="${int(averages['Team'])}" type="hidden" />
-                        <div>
-                           <textarea name="comment" rows="3" style="width: 50%"></textarea>
-                        </div>
-                        <button class="submit" type="submit">Submit</button>
-                     </form>
-                  </div>
-                  <br />
-				</div>
-            <p style="text-align: center; font-size: 24px"><a href="/matches?n=${int(averages['Team'])}">View this team's match schedule</a></p>
+			<py:if test="matches">
+			<h2>Match by match</h2>
+			<div class="card"><div id="chartdiv" data-chart="${chartData}" data-lines="${chartLines}" data-title="Match"></div></div>
+			<h2>What scouts recorded</h2>
+			<p py:if="any(m['Flag'] for m in matches)" class="subtitle">Matches that are crossed out don't count towards the statistics. Either someone flagged them, or they don't match the official results.<py:if test="viewer"> See <a href="/review">Check records</a>.</py:if></p>
+			<div class="table-responsive">
+				<table class="table text-center pinned team_table">
+					<thead>
+						<tr>
+							<th>Match</th><th>Auto</th><th>Teleop</th><th>Teleop, continued</th><th>Other</th>
+							<th py:if="viewer">Comment</th>
+							<th py:if="viewer">Change</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr py:for="entry in matches" class="${'flagged' if entry['Flag'] else None}">
+							<td class="team">${entry['Match']}</td>
+							<td>${entry['Text']['auto']}</td>
+							<td>${entry['Text']['teleop1']}</td>
+							<td>${entry['Text']['teleop2']}</td>
+							<td>${entry['Text']['other']}</td>
+							<td py:if="viewer" class="comment">${entry['Comment']}</td>
+							<td py:if="viewer" class="actions">
+								<a href="/edit?key=${entry['Key']}" class="btn btn-xs btn-default">Edit</a>
+								<button py:if="admin" type="button" class="btn btn-xs btn-default" data-match="${entry['Match']}" data-flag="${entry['Flag']}" title="${'Count this match again' if entry['Flag'] else 'Leave this match out of the statistics'}">${'Count' if entry['Flag'] else 'Flag'}</button>
+							</td>
+						</tr>
+					</tbody>
+				</table>
 			</div>
-			<xi:include href="footer.html"/>
-		</div>
-        <div id="bottom_border"></div>
-    </body>
+			<script py:if="admin">
+				$('.team_table button[data-match]').on('click', function () {
+					$.post('/flag', { num: ${team}, match: $(this).attr('data-match'), flagval: $(this).attr('data-flag') })
+						.done(function () { location.reload(); })
+						.fail(function () { alert("That change wasn't saved. Check that you're logged in as an admin."); });
+				});
+			</script>
+			</py:if>
+
+			<py:if test="image">
+				<h2>Photo</h2>
+				<img class="photo" src="${image}" alt="Robot of team ${team}" referrerpolicy="no-referrer" />
+			</py:if>
+
+			<py:if test="viewer">
+				<h2>Comments</h2>
+				<ul py:if="comments" class="comments"><li py:for="comment in comments">${comment}</li></ul>
+				<form method="post" action="/submit">
+					<input name="team" value="${team}" type="hidden" />
+					<textarea class="form-control" name="comment" rows="3" aria-label="New comment" required="required"></textarea>
+					<div class="actions-row"><button class="btn btn-primary" type="submit">Add comment</button></div>
+				</form>
+			</py:if>
+		</main>
+		<xi:include href="footer.html" />
+	</body>
 </html>

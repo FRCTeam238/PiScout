@@ -3,133 +3,54 @@
 <html xmlns="http://www.w3.org/1999/xhtml"
       xmlns:py="http://genshi.edgewall.org/"
       xmlns:xi="http://www.w3.org/2001/XInclude">
-  
+
 	<xi:include href="head.xhtml" />
 	<body>
-		<xi:include href="header.xhtml" /> 
-        <div id="body_bg">
-            <div class="container clearfix">
-                <div id="page_title" align="center">Matches - ${session['event']}</div>
-                <div id="table_container">  
-					<script src="./static/js/teamFilter.js"></script> 
-					<script src="./static/js/rotateColumns.js"></script> 
-					<input type="hidden" id="numColumns" value="10" />
-                    <div class="row visible-xs">
-                        <button type="button" class="btn btn-primary col-xs-offset-5 col-xs-4 rotateButton" style="font-size:11px;">Cycle Columns</button>
-                    </div>
-                    <form id="teamFilter">
-						<div class="input-group">
-							<input pattern="[0-9]*" id="teamNumberFilter" class="form-control" placeholder="Team #" maxlength="4" type="number" />
-							<div class="input-group-btn">
-								<button class="btn btn-danger" type="reset">Reset</button>
-							</div>
-						</div>
-                    </form>
-                    <table id="matches" class="table table-striped table-hover text-center match_table" role="grid">
-                        <thead>
-                            <tr role="row">
-                                <th class="col-xs-3 col-sm-1 text-center" data-column="0" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none;" aria-label="Match"><div>Match</div></th>
-                                
-                                <th class="text-center hidden-xs col-sm-1" data-column="1" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none;" aria-label="Blue 1"><div>Blue 1</div></th>
-                                <th class="text-center hidden-xs col-sm-1" data-column="2" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none;" aria-label="Blue 2"><div>Blue 2</div></th>
-                                <th class="text-center hidden-xs col-sm-1" data-column="3" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none;" aria-label="Blue 3"><div>Blue 3</div></th>
-                                <th class="text-center hidden-xs col-sm-1" data-column="4" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none;" aria-label="Red 1"><div>Red 1</div></th>
-                                <th class="text-center hidden-xs col-sm-1" data-column="5" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none;" aria-label="Red 2"><div>Red 2</div></th>
-                                <th class="text-center hidden-xs col-sm-1" data-column="6" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none;" aria-label="Red 3"><div>Red 3</div></th>
-                                <th class="text-center hidden-xs col-sm-1" data-column="5" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none;" aria-label="Blue Score"><div>Blue Score</div></th>
-                                <th class="text-center hidden-xs col-sm-1" data-column="6" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none;" aria-label="Red Score"><div>Red Score</div></th>
-                                <th class="text-center hidden-xs col-sm-1" data-column="7" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none;" aria-label="Prediction"><div>Prediction</div></th>
-                                
-                                <th class="titleColumn titleColumn1 text-center hidden-sm hidden-md hidden-lg col-xs-3 hidden-xs" data-column="8" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none; display: none; color: #EEEE00;" aria-sort="none" aria-label="Blue 1"><div>Blue 1</div></th>
-                                <th class="titleColumn titleColumn2 text-center hidden-sm hidden-md hidden-lg col-xs-3 hidden-xs" data-column="9" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none; display: none; color: #EEEE00;" aria-sort="none" aria-label="Blue 1"><div>Blue 2</div></th>
-                                <th class="titleColumn titleColumn3 text-center hidden-sm hidden-md hidden-lg col-xs-3 hidden-xs" data-column="10" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none; display: none; color: #EEEE00;" aria-sort="none" aria-label="Blue 1"><div>Blue 3</div></th>
-                                <th class="titleColumn titleColumn4 text-center hidden-sm hidden-md hidden-lg col-xs-3 hidden-xs" data-column="11" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none; display: none; color: #EEEE00;" aria-sort="none" aria-label="Blue 1"><div>Red 1</div></th>
-                                <th class="titleColumn titleColumn5 text-center hidden-sm hidden-md hidden-lg col-xs-3 hidden-xs" data-column="12" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none; display: none; color: #EEEE00;" aria-sort="none" aria-label="Blue 1"><div>Red 2</div></th>
-                                <th class="titleColumn titleColumn6 text-center hidden-sm hidden-md hidden-lg col-xs-3 hidden-xs" data-column="13" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none; display: none; color: #EEEE00;" aria-sort="none" aria-label="Blue 1"><div>Red 3</div></th>
-                                <th class="titleColumn titleColumn7 text-center hidden-sm hidden-md hidden-lg col-xs-3 hidden-xs" data-column="14" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none; display: none; color: #EEEE00;" aria-sort="none" aria-label="Blue 1"><div>Blue Score</div></th>
-                                <th class="titleColumn titleColumn8 text-center hidden-sm hidden-md hidden-lg col-xs-3 hidden-xs" data-column="15" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none; display: none; color: #EEEE00;" aria-sort="none" aria-label="Blue 1"><div>Red Score</div></th>
-                                <th class="titleColumn titleColumn9 text-center hidden-sm hidden-md hidden-lg col-xs-3 hidden-xs" data-column="16" tabindex="0" scope="col" role="columnheader" aria-disabled="false" unselectable="on" style="-moz-user-select: none; display: none; color: #EEEE00;" aria-sort="none" aria-label="Prediction"><div>Prediction</div></th>
-
-                            </tr>
-                        </thead>
-                        <tbody aria-live="polite" aria-relevant="all">
-                            <tr py:for="match in matches" role="row" id="match_${match['num']}">
-								<py:with vars="blue1=match['alliances']['blue']['team_keys'][0][3:]; blue2=match['alliances']['blue']['team_keys'][1][3:]; blue3=match['alliances']['blue']['team_keys'][2][3:]; red1=match['alliances']['red']['team_keys'][0][3:]; red2=match['alliances']['red']['team_keys'][1][3:];
-								red3=match['alliances']['red']['team_keys'][2][3:]">
-									<td><a href="alliances?b1=${blue1}&amp;b2=${blue2}&amp;b3=${blue3}&amp;r1=${red1}&amp;r2=${red2}&amp;r3=${red3}">${match['num']}</a></td>
-									<td id="team1_${match['num']}" class="hidden-xs"><a href="/team?n=${blue1}">${blue1}</a></td>
-									<td id="team2_${match['num']}" class="hidden-xs"><a href="/team?n=${blue2}">${blue2}</a></td>
-									<td id="team3_${match['num']}" class="hidden-xs"><a href="/team?n=${blue3}">${blue3}</a></td>
-									<td id="team4_${match['num']}" class="hidden-xs"><a href="/team?n=${red1}">${red1}</a></td>
-									<td id="team5_${match['num']}" class="hidden-xs"><a href="/team?n=${red2}">${red2}</a></td>
-									<td id="team6_${match['num']}" class="hidden-xs"><a href="/team?n=${red3}">${red3}</a></td>
-									<td class="hidden-xs">${match['alliances']['blue']['score']}</td>
-									<td class="hidden-xs">${match['alliances']['red']['score']}</td>
-									<td class="hidden-xs">									
-										<py:if test="match['redPredict']['score'] >= match['bluePredict']['score']">
-											<p>Red + ${round(match['redPredict']['score']- match['bluePredict']['score'],0)}</p>
-											<p>
-												<py:if test="match['redPredict']['RP1']">R1</py:if>
-												<py:if test="match['redPredict']['RP2']">R2</py:if>
-                                    <py:if test="match['redPredict']['RP3']">R3</py:if>
-												<py:if test="match['bluePredict']['RP1']">B1</py:if>
-												<py:if test="match['bluePredict']['RP2']">B2</py:if>
-                                    <py:if test="match['bluePredict']['RP3']">B3</py:if>
-											</p>
-										</py:if>
-										<py:if test="match['bluePredict']['score'] > match['redPredict']['score']">
-											<p>Blue + ${round(match['bluePredict']['score']- match['redPredict']['score'],0)}</p>
-											<p>
-                                    <py:if test="match['bluePredict']['RP1']">B1</py:if>
-												<py:if test="match['bluePredict']['RP2']">B2</py:if>
-                                    <py:if test="match['bluePredict']['RP3']">B3</py:if>
-												<py:if test="match['redPredict']['RP1']">R1</py:if>
-												<py:if test="match['redPredict']['RP2']">R2</py:if>
-                                    <py:if test="match['redPredict']['RP3']">R3</py:if>
-											</p>
-										</py:if>
-									</td>
-									
-									<td class="rankingColumn rankColumn1 hidden-sm hidden-md hidden-lg hidden-xs" style="display: none;">${blue1}</td>
-									<td class="rankingColumn rankColumn2 hidden-sm hidden-md hidden-lg hidden-xs" style="display: none;">${blue2}</td>
-									<td class="rankingColumn rankColumn3 hidden-sm hidden-md hidden-lg hidden-xs" style="display: none;">${blue3}</td>
-									<td class="rankingColumn rankColumn4 hidden-sm hidden-md hidden-lg hidden-xs" style="display: none;">${red1}</td>
-									<td class="rankingColumn rankColumn5 hidden-sm hidden-md hidden-lg hidden-xs" style="display: none;">${red2}</td>
-									<td class="rankingColumn rankColumn6 hidden-sm hidden-md hidden-lg hidden-xs" style="display: none;">${red3}</td>
-									<td class="rankingColumn rankColumn7 hidden-sm hidden-md hidden-lg hidden-xs" style="display: none;">${match['alliances']['blue']['score']}</td>
-									<td class="rankingColumn rankColumn8 hidden-sm hidden-md hidden-lg hidden-xs" style="display: none;">${match['alliances']['red']['score']}</td>
-									<td class="rankingColumn rankColumn9 hidden-sm hidden-md hidden-lg hidden-xs" style="display: none;">
-										<py:if test="match['redPredict']['score'] >= match['bluePredict']['score']">
-											<p>Red + ${round(match['redPredict']['score']- match['bluePredict']['score'],0)}</p>
-											<p>
-												<py:if test="match['redPredict']['RP1']">+</py:if>
-												<py:if test="match['redPredict']['RP2']">+</py:if>
-                                    <py:if test="match['redPredict']['RP3']">+</py:if>
-												<py:if test="match['bluePredict']['RP1']">-</py:if>
-												<py:if test="match['bluePredict']['RP2']">-</py:if>
-                                    <py:if test="match['bluePredict']['RP3']">-</py:if>
-											</p>
-										</py:if>
-										<py:if test="match['bluePredict']['score'] >= match['redPredict']['score']">
-											<p>Blue + ${round(match['bluePredict']['score']- match['redPredict']['score'],0)}</p>
-											<p>
-												<py:if test="match['bluePredict']['RP1']">+</py:if>
-												<py:if test="match['bluePredict']['RP2']">+</py:if>
-                                    <py:if test="match['bluePredict']['RP3']">+</py:if>
-												<py:if test="match['redPredict']['RP1']">-</py:if>
-												<py:if test="match['redPredict']['RP2']">-</py:if>
-                                    <py:if test="match['redPredict']['RP3']">-</py:if>
-											</p>
-										</py:if>
-									</td>
-								</py:with>
-							</tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-			<xi:include href="footer.html"/>
-        </div>
-        <div id="bottom_border"></div>
-    </body>
+		<xi:include href="header.xhtml" />
+		<main class="container">
+			<script src="/static/js/teamFilter.js"></script>
+			<h1 id="page_title">Matches</h1>
+			<p py:if="not matches" class="empty">There is no match schedule for this event yet. It is saved the first time PiScout has internet after it's published.</p>
+			<py:if test="matches">
+			<p class="subtitle">Choose a match number to compare its alliances. The prediction is the likely winner, with each alliance's chance of the bonus ranking points: <py:for each="i, name in enumerate(bonuses, 1)"><span class="rp key">${i}</span> ${name}${'.' if i == 3 else ', '}</py:for> Chances under 10% aren't shown.</p>
+			<form id="teamFilter">
+				<input id="teamNumberFilter" class="form-control" type="text" inputmode="numeric" maxlength="5" placeholder="Team #" aria-label="Only show matches with this team" value="${n}" autocomplete="off" />
+				<button type="button" class="btn btn-primary" data-team="${home}">Only ${home}</button>
+				<button type="button" class="btn btn-default" data-team="">All teams</button>
+			</form>
+			<p id="noMatches" class="empty hidden">That team has no matches at this event.</p>
+			<div class="table-responsive long">
+				<table id="matches" class="table text-center">
+					<thead>
+						<tr>
+							<th>Match</th>
+							<th>Blue 1</th><th>Blue 2</th><th>Blue 3</th>
+							<th>Red 1</th><th>Red 2</th><th>Red 3</th>
+							<th>Blue score</th><th>Red score</th>
+							<th>Prediction</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr py:for="match in matches" py:with="blue = match['alliances']['blue']['score']; red = match['alliances']['red']['score']; chance = match['predicted']['blue']['win']; ahead = int(round(match['predicted']['blue']['score'] - match['predicted']['red']['score']))">
+							<td class="num team"><a href="/alliances?${'&amp;'.join('%s%d=%s' % (color[0], i % 3 + 1, team) for i, (color, team) in enumerate(match['teams']))}&amp;match=${match['num']}" title="Compare the alliances">${match['num']}</a></td>
+							<td py:for="color, team in match['teams']" class="team ${color}${' us' if team == home else ''}"><a href="/team?n=${team}">${team}</a></td>
+							<td class="score blue${' won' if blue > red else ''}">${blue if blue is not None and blue >= 0 else ''}</td>
+							<td class="score red${' won' if red > blue else ''}">${red if red is not None and red >= 0 else ''}</td>
+							<td class="prediction">
+								<py:if test="ready">
+								<b py:if="ahead > 0" class="blue">Blue ${percent(chance)}</b>
+								<b py:if="ahead &lt; 0" class="red">Red ${percent(1 - chance)}</b>
+								<b py:if="ahead == 0">Even</b>
+								<span py:if="ahead" class="margin">by ${abs(ahead)}</span>
+								<div py:for="color in ('blue', 'red')" py:if="match['comp_level'] == 'qm'"><span py:for="i, name in enumerate(bonuses, 1)" py:if="match['predicted'][color]['RP%d' % i] >= 0.1" class="rp ${color}" title="${color.capitalize()}: ${percent(match['predicted'][color]['RP%d' % i])} chance of ${name}"><i>${i}</i> ${percent(match['predicted'][color]['RP%d' % i])}</span></div>
+								</py:if>
+							</td>
+						</tr>
+					</tbody>
+				</table>
+			</div>
+			</py:if>
+		</main>
+		<xi:include href="footer.html" />
+	</body>
 </html>

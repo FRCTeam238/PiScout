@@ -1,0 +1,233 @@
+{
+    "title": "QRScout",
+    "page_title": "Rebuilt: Pit",
+    "delimiter": "\t",
+    "teamNumber": 238,
+    "theme": {
+        "light": {
+            "background": "0 0% 100%",
+            "foreground": "0 0% 3.9%",
+            "card": "0 0% 100%",
+            "card_foreground": "0 0% 3.9%",
+            "popover": "0 0% 100%",
+            "popover_foreground": "0 0% 3.9%",
+            "primary": "0 0% 0%",
+            "primary_foreground": "60 100% 47%",
+            "secondary": "0 0% 96.1%",
+            "secondary_foreground": "0 0% 9%",
+            "muted": "0 0% 96.1%",
+            "muted_foreground": "0 0% 45.1%",
+            "accent": "0 0% 96.1%",
+            "accent_foreground": "0 0% 9%",
+            "destructive": "0 84.2% 60.2%",
+            "destructive_foreground": "0 0% 98%",
+            "border": "0 0% 89.8%",
+            "input": "0 0% 89.8%",
+            "ring": "354.44 71.3% 47.9%",
+            "chart_1": "12 76% 61%",
+            "chart_2": "173 58% 39%",
+            "chart_3": "197 37% 24%",
+            "chart_4": "43 74% 66%",
+            "chart_5": "27 87% 67%"
+        },
+        "dark": {
+            "background": "0 0% 3.9%",
+            "foreground": "0 0% 98%",
+            "card": "0 0% 3.9%",
+            "card_foreground": "0 0% 98%",
+            "popover": "0 0% 3.9%",
+            "popover_foreground": "0 0% 98%",
+            "primary": "60 100% 47%",
+            "primary_foreground": "0 0% 0%",
+            "secondary": "0 0% 14.9%",
+            "secondary_foreground": "0 0% 98%",
+            "muted": "0 0% 14.9%",
+            "muted_foreground": "0 0% 63.9%",
+            "accent": "0 0% 14.9%",
+            "accent_foreground": "0 0% 98%",
+            "destructive": "0 62.8% 30.6%",
+            "destructive_foreground": "0 0% 98%",
+            "border": "0 0% 14.9%",
+            "input": "0 0% 14.9%",
+            "ring": "354.44 71.3% 47.9%",
+            "chart_1": "220 70% 50%",
+            "chart_2": "160 60% 45%",
+            "chart_3": "30 80% 55%",
+            "chart_4": "280 65% 60%",
+            "chart_5": "340 75% 55%"
+        }
+    },
+    "sections": [
+        {
+            "name": "Team Info",
+            "fields": [
+                {
+                    "title": "Scouter Initials",
+                    "description": "Enter the initials of the scouters.",
+                    "type": "text",
+                    "required": true,
+                    "code": "scouter",
+                    "formResetBehavior": "preserve",
+                    "defaultValue": ""
+                },
+                {
+                    "title": "Team Number",
+                    "description": "The team number of the robot you're scouting.",
+                    "type": "number",
+                    "required": true,
+                    "code": "teamNumber",
+                    "formResetBehavior": "reset",
+                    "defaultValue": 0,
+                    "min": 0,
+                    "max": 19999
+                },
+                {
+                    "title": "Batteries",
+                    "description": "How many batteries do they have?",
+                    "type": "number",
+                    "required": false,
+                    "code": "bat",
+                    "formResetBehavior": "reset",
+                    "defaultValue": 0,
+                    "min": 0,
+                    "max": 20
+                }
+            ]
+        },
+        {
+            "name": "Robot Info",
+            "fields": [
+                {
+                    "title": "Drivetrain",
+                    "description": "What is their drivetrain?",
+                    "type": "select",
+                    "required": true,
+                    "code": "DT",
+                    "formResetBehavior": "reset",
+                    "defaultValue": "",
+                    "choices": {
+                        "Omni": "Omnis/Mecanums",
+                        "Swerve": "Swerve",
+                        "Tank": "Tank Drive",
+                        "Other": "Other"
+                    }
+                },
+                {
+                    "title": "Robot Weight",
+                    "description": "What is the weight of the robot with bumpers?",
+                    "type": "number",
+                    "required": false,
+                    "code": "weight",
+                    "formResetBehavior": "reset",
+                    "defaultValue": 0
+                },
+                {
+                    "title": "Robot Width When Climbing",
+                    "description": "What is the width of the robot when climbing?",
+                    "type": "number",
+                    "required": false,
+                    "code": "size",
+                    "formResetBehavior": "reset",
+                    "defaultValue": 0,
+                    "min": 0,
+                    "max": 50
+                }
+            ]
+        },
+        {
+            "name": "Match Information",
+            "fields": [
+                {
+                    "title": "Fuel Pickup Location",
+                    "description": "How does the robot get fuel during a match?",
+                    "type": "select",
+                    "required": false,
+                    "code": "pickupFuel",
+                    "formResetBehavior": "reset",
+                    "defaultValue": "",
+                    "choices": {
+                        "Floor": "Floor",
+                        "OutPost": "OutPost",
+                        "Both": "Both",
+                        "No": "None"
+                    }
+                },
+                {
+                    "title": "Shooting Location?",
+                    "description": "Where does the robot shoot?",
+                    "type": "multi-select",
+                    "required": false,
+                    "code": "shootLocation",
+                    "formResetBehavior": "reset",
+                    "defaultValue": [],
+                    "choices": {
+                        "Far": "Far",
+                        "Middle": "Middle",
+                        "Close": "Close",
+                        "No": "None"
+                    }
+                },
+                {
+                    "title": "Bump or Trench?",
+                    "description": "How does the robot get to the neutral zone?",
+                    "type": "select",
+                    "required": true,
+                    "code": "bumpTrench",
+                    "formResetBehavior": "reset",
+                    "defaultValue": "",
+                    "choices": {
+                        "Bump": "Bump",
+                        "Trench": "Trench",
+                        "Both": "Both",
+                        "No": "None"
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Climbing Section",
+            "fields": [
+                {
+                    "title": "What level does the robot climb?",
+                    "description": "What level does the robot climb?",
+                    "type": "select",
+                    "required": false,
+                    "code": "climbLevel",
+                    "formResetBehavior": "reset",
+                    "defaultValue": "",
+                    "choices": {
+                        "L1": "Level 1",
+                        "L2": "Level 2",
+                        "L3": "Level 3",
+                        "NoAttempt": "None"
+                    }
+                },
+                {
+                    "title": "Where does the robot climb?",
+                    "description": "Where does the robot climb?",
+                    "type": "multi-select",
+                    "required": true,
+                    "code": "climb",
+                    "formResetBehavior": "reset",
+                    "defaultValue": [],
+                    "choices": {
+                        "Middle": "Middle",
+                        "Half": "Half (Nub/Middle)",
+                        "Nub": "Nub (Outside)",
+                        "No": "None"
+                    }
+                },
+                {
+                    "title": "Comments",
+                    "type": "text",
+                    "required": false,
+                    "code": "co",
+                    "formResetBehavior": "reset",
+                    "defaultValue": "",
+                    "min": 0,
+                    "max": 100
+                }
+            ]
+        }
+    ]
+}

@@ -1,434 +1,356 @@
-/* Team specific section */
+/* Team specific section. Everything else on the site uses these colors. */
 
 :root {
---team-primary-color: #ee0; /*Should be a bright color, has dark grey text on top*/
---team-secondary-color: #000; /* Should be a darker color, has white text on top*/
---body-bg-color: #dbdbdb;
+	--team-primary-color: #ee0;    /* rgb(238, 238, 0). Should be a bright color, only ever has black on it or under it */
+	--team-secondary-color: #000;  /* Should be a dark color, has white or the primary color on it */
+
+	--ink: #1a1a1a;                /* text */
+	--ink-2: #595959;              /* quieter text */
+	--page: #f1f1ec;
+	--card: #fff;
+	--stripe: #f7f7f2;             /* every other row of a table */
+	--hover: #fbfbb5;
+	--line: #d9d9d2;
+	--link-line: #8f8f00;          /* the underline of links: the primary color is too light to see on white */
+
+	/* Only used for the alliances (and for the delete buttons) */
+	--blue: #0b4fb3;
+	--blue-tint: #e5eefb;
+	--red: #b3141b;
+	--red-tint: #fbe6e6;
 }
 
-  /* Border at the very bottom of the page, below the footer */
-  #bottom_border
-  {
-    background-color:#666;
-    height:48px;
-  }
+/* ---------------------------------------------------------------- Basics */
 
-  /* Outermost header container. Change color property to set color of text next to logo */
-  #page_header
-  {
-    background-attachment:scroll;
-    background-color:var(--team-secondary-color);
-    background-repeat:repeat;
-    color:var(--team-primary-color);
-    font-size:24pt;
-    font-weight:700;
-    position:relative;
-  }
-
-  /* Page title (underneath header). Change color to set text color */
-  #page_title
-  {
-    color:var(--team-primary-color);
-    font-size:36pt;
-    font-weight:700;
-    padding:25px 0;
-    background-color: #9d9d9d
-  }
-
-  /* Top menu bar. Color sets text color of menu items. Border-bottom-color sets the color of the border below the menu (note that most of the current stripe width comes from the body_bg image */
-  #top_menu
-  {
-    background-attachment:scroll;
-    background-color:var(--team-secondary-color);
-    background-repeat:repeat-x;
-    border-bottom-color:var(--team-primary-color);
-    border-bottom-style:solid;
-    border-bottom-width:5px;
-    color:#fff;
-    height:42px;
-  }
-
-  /* Sets the background color and text color of dropdown menu items when selected */
-  .dropdown-menu > .active a,.dropdown-menu > .active a:focus,.dropdown-menu > .active a:hover
-  {
-    background-color:var(--team-primary-color);
-    color:var(--team-secondary-color);
-  }
-
-  /* Sets the background and text color of top menu bar items and rotate button when selected */
-  .navbar-inverse .navbar-nav > .active > a,.navbar-inverse .navbar-nav > .active > a:focus,.navbar-inverse .navbar-nav > .active > a:hover,.navbar-inverse .navbar-nav > .open > a:focus,.navbar-inverse .navbar-nav > .open > a:hover,.rotateButton,.rotateButton:hover,.rotateButton:focus,.rotateButton.focus,.rotateButton:active,.rotateButton.active,.rotateButton:visited,.rotateButton:active:hover,.rotateButton.active:hover,.rotateButton:active:focus
-  {
-    background:var(--team-primary-color);
-    color:var(--team-secondary-color);
-    
-  }
-
-  /* Sets the un-selected text color of menu items in the top menu bar */
-  .navbar-inverse .navbar-nav > li > a
-  {
-    color:#fff;
-  }
-
-  /* Sets the text color of menu items in the top menu bar when hovered */
-  .navbar-inverse .navbar-nav > li > a:hover
-  {
-    color:#9d9d9d;
-  }
-  
-  .navbar-inverse
-  {
-    border-color: var(--team-secondary-color);
-  }
-
-  /* Sets the background and text colors of the table headers */
-  th
-  {
-    background:var(--team-secondary-color);
-    border:1px solid var(--team-secondary-color);
-    color:#FFF;
-    padding:4px;
-  }
-
-  /* Sets the background color of even rows of tables. Can also add a color property here if different text colors are desired (but may need some modification to handle links correctly) */
-  tr:nth-child(even)
-  {
-    background:var(--team-primary-color);
-  }
-
-  /* Sets the background color of odd rows of tables. Can also add a color property here if different text colors are desired (but may need some modification to handle links correctly)*/
-  tr:nth-child(odd)
-  {
-    background:#FFF;
-  }
-
-  /* Sets the color of links in tables */
-  #table_container a:link,#table_container a:visited,#table_container a:hover
-  {
-    color:#666;
-    text-decoration:underline;
-  }
-
-/* End Team specific section */ 
-
-
-#alliance_compare_container
-{
-  display:table;
-  text-align:center;
-  
+body {
+	margin: 0;
+	background: var(--page);
+	color: var(--ink);
+	font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+	font-size: 15px;
 }
 
-#apr
-{
-  background-color:#F4F4F9;
-  border:2px solid #000;
-  text-align:center;
-  vertical-align:top;
+main { min-height: 60vh; padding-bottom: 32px; }
+img { max-width: 100%; }
+
+a, a:visited { color: var(--ink); text-decoration: underline; text-decoration-color: var(--link-line); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+a:hover, a:focus { color: #000; background: var(--team-primary-color); text-decoration-color: #000; }
+
+:focus-visible { outline: 3px solid #000 !important; outline-offset: 1px; box-shadow: 0 0 0 6px var(--team-primary-color) !important; }
+
+#page_title {
+	display: inline-block;
+	margin: 20px 0 6px;
+	padding: 4px 14px 5px;
+	background: var(--team-primary-color);
+	border-left: 8px solid var(--team-secondary-color);
+	color: var(--team-secondary-color);
+	font-size: 26px;
+	font-weight: 700;
+	line-height: 1.25;
+	overflow-wrap: anywhere;
+}
+.subtitle { margin: 4px 0 14px; color: var(--ink-2); }
+
+h2, h3 { margin: 28px 0 10px; color: var(--ink); font-size: 19px; font-weight: 700; line-height: 1.3; }
+h2 small, h3 small { color: var(--ink-2); }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; }
+.empty { padding: 20px; background: var(--card); border: 1px dashed #a5a59c; border-radius: 6px; }
+
+/* ---------------------------------------------------------------- Header */
+
+#top_menu { background: var(--team-secondary-color); border-bottom: 4px solid var(--team-primary-color); color: #fff; }
+#top_menu .container { display: flex; flex-wrap: wrap; align-items: center; }
+#top_menu .container::before, #top_menu .container::after { display: none; }
+#top_menu a { text-decoration: none; background: none; }
+
+.navbar { min-height: 0; margin: 0; border: 0; background: none; border-radius: 0; }
+.brand, .brand:visited, .brand:hover, .brand:focus { display: flex; align-items: center; margin-right: 14px; padding: 6px 0; color: var(--team-primary-color); font-size: 20px; font-weight: 700; }
+.brand img { height: 38px; margin-right: 10px; }
+.navbar-collapse { flex: 1; padding: 0; border: 0; box-shadow: none; }
+.navbar-inverse .navbar-nav > li > a { padding: 15px 11px; color: #fff; }
+.navbar-inverse .navbar-nav > li > a:hover, .navbar-inverse .navbar-nav > li > a:focus { color: var(--team-primary-color); }
+#top_menu .navbar-nav > .active > a, #top_menu .navbar-nav > .open > a { background: var(--team-primary-color); color: var(--team-secondary-color); font-weight: 600; }
+.navbar .caret { margin-left: 5px; }
+
+.dropdown-menu { padding: 4px 0; border: 1px solid #000; border-top: 0; border-radius: 0 0 4px 4px; font-size: 15px; }
+#top_menu .dropdown-menu > li > a { padding: 9px 16px; color: var(--ink); }
+#top_menu .dropdown-menu > li > a:hover, #top_menu .dropdown-menu > li > a:focus { background: var(--hover); }
+#top_menu .dropdown-menu > .active > a { background: var(--team-primary-color); color: var(--team-secondary-color); font-weight: 600; }
+
+.team-search { display: flex; }
+.team-search .form-control { width: 88px; border-color: var(--team-primary-color); border-radius: 4px 0 0 4px; }
+.team-search .btn { border-radius: 0 4px 4px 0; }
+.navbar-toggle { float: none; margin: 0 0 0 10px; padding: 11px 10px; background: var(--team-primary-color); border: 0; }
+.navbar-inverse .navbar-toggle:hover, .navbar-inverse .navbar-toggle:focus { background: #fff; }
+.navbar-inverse .navbar-toggle .icon-bar { background: #000; }
+
+/* Which event and which numbers are being shown */
+#showing { background: #2a2a2a; color: #fff; }
+#showing form { display: flex; gap: 8px 22px; padding: 7px 0; }
+#showing label { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; font-weight: 400; font-size: 14px; }
+#showing select { min-width: 0; max-width: 100%; height: 32px; padding: 2px 6px; background: #000; border: 1px solid #8d8d8d; border-radius: 4px; color: var(--team-primary-color); font-size: 14px; font-weight: 600; text-overflow: ellipsis; }
+
+@media (max-width: 1199px) {
+	/* The menu needs the width of a desktop. Below that it opens with the button */
+	.navbar-toggle { display: block; order: 3; }
+	.brand { flex: 1; }
+	.navbar-collapse.collapse { display: none !important; order: 4; flex: 0 0 calc(100% + 30px); margin: 0 -15px; }
+	.navbar-collapse.collapse.in { display: block !important; height: auto !important; overflow: visible !important; }
+	.navbar-collapse.collapsing { order: 4; flex: 0 0 calc(100% + 30px); margin: 0 -15px; }
+	.navbar-nav, .navbar-nav > li { float: none; }
+	.navbar-nav { margin: 0; padding-bottom: 8px; }
+	.navbar-nav > li { border-top: 1px solid #3c3c3c; }
+	.navbar-inverse .navbar-nav > li > a { padding-left: 15px; }
+	.navbar-nav .open .dropdown-menu { position: static; float: none; width: auto; border: 0; box-shadow: none; background: #1d1d1d; }
+	#top_menu .navbar-nav .open .dropdown-menu > li > a { padding: 11px 26px; color: #fff; }
+	#top_menu .navbar-nav .open .dropdown-menu > li > a:hover, #top_menu .navbar-nav .open .dropdown-menu > li > a:focus { color: var(--team-primary-color); background: none; }
+	#top_menu .navbar-nav .open .dropdown-menu > .active > a { color: var(--team-secondary-color); background: var(--team-primary-color); }
+}
+@media (max-width: 767px) {
+	#showing form { gap: 10px; }
+	#showing label { flex: 1 1 0; flex-direction: column; align-items: stretch; gap: 2px; font-size: 12px; }
+	#showing select { height: 36px; }
 }
 
-#apr > p
-{
-  margin:0 2px;
+/* ---------------------------------------------------------------- Buttons and forms */
+
+.btn { border: 1px solid #000; border-radius: 4px; font-weight: 600; text-decoration: none; }
+.btn-default, .btn-default:visited { background: #fff; color: #000; }
+.btn-primary, .btn-primary:visited { background: var(--team-primary-color); color: #000; }
+.btn-danger, .btn-danger:visited { background: #fff; border-color: var(--red); color: var(--red); }
+.btn-default:hover, .btn-default:focus, .btn-default:active, .btn-default.active,
+.btn-primary:hover, .btn-primary:focus, .btn-primary:active, .btn-primary:active:hover, .btn-primary:active:focus,
+.btn-default:active:hover, .btn-default:active:focus { background: #000; border-color: #000; color: var(--team-primary-color); }
+.btn-danger:hover, .btn-danger:focus, .btn-danger:active, .btn-danger:active:hover, .btn-danger:active:focus { background: var(--red); border-color: var(--red); color: #fff; }
+
+.form-control { border-color: #8d8d8d; color: var(--ink); }
+.form-control:focus { border-color: #000; box-shadow: none; }
+.alert { border-radius: 6px; }
+.alert-info { background: #fff; border: 1px solid #000; border-left: 8px solid var(--team-primary-color); color: var(--ink); }
+.alert-danger { background: var(--red-tint); border-color: var(--red); color: #7d0d12; }
+
+/* ---------------------------------------------------------------- Tables */
+
+.table-responsive { margin: 0 0 16px; border: 1px solid #000; border-radius: 6px; background: var(--card); overflow-x: auto; }
+.table-responsive > .table { width: 100%; margin: 0; border-collapse: separate; border-spacing: 0; background: none; font-variant-numeric: tabular-nums; }
+.table > thead > tr > th { padding: 9px 10px; background: var(--team-secondary-color); border: 0; color: #fff; font-size: 13px; font-weight: 600; line-height: 1.2; text-align: center; vertical-align: middle; }
+.table > tbody > tr > td { padding: 8px 10px; background: var(--card); border: 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.table > tbody > tr:last-child > td { border-bottom: 0; }
+.table > tbody > tr:nth-child(even) > td { background: var(--stripe); }
+.table > tbody > tr:hover > td { background: var(--hover); }
+.table td.team, .table td.team a { font-weight: 700; }
+.table td a { padding: 2px 3px; }
+
+/* Our own team */
+.table > tbody > tr.us > td, .table > tbody > tr > td.us { background: var(--team-primary-color); }
+.us a { text-decoration-color: #000; }
+
+/* Headings that sort. The sorted one is yellow, with the direction */
+.tablesorter-header:not(.sorter-false) { cursor: pointer; }
+.tablesorter-headerUnSorted:not(.sorter-false):hover { color: var(--team-primary-color); }
+.table > thead > tr > th.tablesorter-headerAsc, .table > thead > tr > th.tablesorter-headerDesc { background: var(--team-primary-color); color: #000; }
+.tablesorter-headerAsc .tablesorter-header-inner::after { content: " \25B2"; font-size: 9px; }
+.tablesorter-headerDesc .tablesorter-header-inner::after { content: " \25BC"; font-size: 9px; }
+
+/* The team stays in place while the numbers scroll sideways */
+.pinned > thead > tr > th:first-child, .pinned > tbody > tr > td:first-child { position: sticky; left: 0; z-index: 1; }
+.pinned > tbody > tr > td:first-child { border-right: 1px solid var(--line); }
+
+@media (min-width: 1200px) {
+	/* The headings stay in place while the page scrolls. Everything fits here, so nothing has to scroll sideways */
+	.long { overflow: visible; }
+	.long > .table > thead > tr > th { position: sticky; top: 0; z-index: 2; }
+	.long > .table > thead > tr > th:first-child { border-top-left-radius: 5px; }
+	.long > .table > thead > tr > th:last-child { border-top-right-radius: 5px; }
+}
+@media (max-width: 767px) {
+	.table-responsive > .table > thead > tr > th { white-space: normal; padding: 8px 7px; font-size: 12px; }
+	.table-responsive > .table > tbody > tr > td { padding: 9px 7px; }
+	.alliance .table-responsive > .table > tbody > tr > td, .table-responsive > .head-to-head > tbody > tr > td { padding: 7px 5px; white-space: normal; }
+	.fields { grid-template-columns: 1fr 1fr !important; gap: 10px 12px !important; }
 }
 
-#body_bg {
-    background-color: var(--body-header-color);
+/* ---------------------------------------------------------------- Statistics as tiles */
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin: 0; }
+.tile { padding: 8px 10px; background: var(--card); border: 1px solid var(--line); border-top: 4px solid #000; border-radius: 4px; }
+.tile dt { color: var(--ink-2); font-size: 13px; font-weight: 400; line-height: 1.25; }
+.tile dd { font-size: 23px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.tile:first-child { background: #000; border-color: #000; border-top-color: var(--team-primary-color); }
+.tile:first-child dt { color: #fff; }
+.tile:first-child dd { color: var(--team-primary-color); }
+.tiles.small .tile, .tiles.small .tile:first-child { background: var(--card); border: 1px solid var(--line); }
+.tiles.small .tile dt, .tiles.small .tile:first-child dt { color: var(--ink-2); }
+.tiles.small .tile dd, .tiles.small .tile:first-child dd { color: var(--ink); font-size: 15px; font-weight: 600; }
+
+details.box { margin: 14px 0; background: var(--card); border: 1px solid var(--line); border-radius: 6px; }
+details.box > summary { display: list-item; padding: 11px 16px; cursor: pointer; font-weight: 700; }
+details.box > summary:hover { background: var(--hover); }
+details.box > div { padding: 4px 16px 16px; }
+
+/* ---------------------------------------------------------------- Matches */
+
+.blue { color: var(--blue); }
+.red { color: var(--red); }
+#matches > tbody > tr > td.blue { background: var(--blue-tint); }
+#matches > tbody > tr > td.red { background: var(--red-tint); }
+#matches > tbody > tr > td.us { background: var(--team-primary-color); }
+#matches td.blue a, #matches td.blue a:visited { color: var(--blue); text-decoration-color: currentColor; }
+#matches td.red a, #matches td.red a:visited { color: var(--red); text-decoration-color: currentColor; }
+#matches td.us a, #matches td.us a:visited { color: #000; }
+#matches td.found { box-shadow: inset 0 0 0 3px #000; }
+#matches td.score { font-size: 16px; }
+#matches td.won { font-weight: 800; }
+#matches .prediction b { white-space: nowrap; }
+#matches .prediction .margin { color: var(--ink-2); font-size: 12px; }
+.rp { display: inline-block; min-width: 22px; margin: 2px 1px 0; padding: 1px 4px; border-radius: 3px; color: #fff; font-size: 11px; font-weight: 700; }
+.rp.blue { background: var(--blue); }
+.rp.red { background: var(--red); }
+.rp.key { background: #000; text-align: center; }
+.rp i { margin-right: 2px; padding-right: 4px; border-right: 1px solid rgba(255, 255, 255, 0.6); font-style: normal; }
+
+#teamFilter { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+#teamFilter .form-control { width: 130px; }
+
+@media (max-width: 767px) {
+	/* Each match is a block: blue alliance over red alliance, with the scores and prediction next to them */
+	#matches, #matches > tbody { display: block; }
+	#matches > thead { display: none; }
+	#matches > tbody > tr { display: grid; grid-template-columns: 40px repeat(3, 1fr) 40px 112px; border-bottom: 2px solid #000; }
+	#matches > tbody > tr.hidden { display: none; }
+	#matches > tbody > tr:last-child { border-bottom: 0; }
+	#matches > tbody > tr > td { display: flex; align-items: center; justify-content: center; padding: 10px 2px; border-bottom: 0; }
+	#matches td.num, #matches td.prediction { grid-row: 1 / span 2; flex-direction: column; }
+	#matches td.num { grid-column: 1; }
+	#matches td.prediction { grid-column: 6; font-size: 13px; }
+	#matches td.prediction div { text-align: center; }
+	#matches td.prediction .rp { padding: 1px 3px; }
+	#matches td.score { grid-column: 5; }
+	#matches td.score.blue { grid-row: 1; }
+	#matches td.score.red, #matches td.team.red { grid-row: 2; }
+	#matches td.team.blue { grid-row: 1; }
 }
 
-#footer
-{
-  background-image:url(../img/footer-logo.png);
-  background-position:right top;
-  background-repeat:no-repeat;
+/* ---------------------------------------------------------------- Compare alliances */
+
+.versus { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.alliance { min-width: 0; color: var(--ink); }
+.alliance-score { padding: 10px 14px 12px; border-radius: 6px 6px 0 0; color: #fff; text-align: center; }
+.alliance-score h2 { margin: 0; color: #fff; font-size: 17px; }
+.alliance-score .points { font-size: 46px; font-weight: 800; line-height: 1.1; }
+.alliance-score .bonuses { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; margin-top: 2px; font-size: 13px; }
+.alliance.blue .alliance-score { background: var(--blue); }
+.alliance.red .alliance-score { background: var(--red); }
+.alliance .table-responsive { border-top: 0; border-radius: 0 0 6px 6px; }
+.alliance .table { table-layout: fixed; }
+.alliance .table th { height: 52px; }
+.alliance .table th:first-child, .alliance .table td:first-child { width: 34%; text-align: left; color: var(--ink-2); font-weight: 400; }
+.alliance .table th a, .alliance .table th a:visited { color: #fff; font-size: 16px; }
+.alliance .table th a:hover, .alliance .table th a:focus { color: #000; }
+.alliance .table > tbody > tr > td { padding: 5px 8px; }
+.alliance .table > tbody > tr:hover > td { background: var(--hover); }
+.alliance .table > tbody > tr.group > td { background: #e3e3dc; color: #000; font-weight: 700; }
+.earlier { display: block; font-size: 11px; font-weight: 400; }
+
+@media (max-width: 991px) {
+	/* Scores side by side, then one alliance's teams after the other's */
+	.versus { grid-template-columns: 1fr 1fr; gap: 0 8px; }
+	.alliance { display: contents; }
+	.alliance-score { order: 1; margin-bottom: 14px; padding: 8px 6px 10px; border-radius: 6px; }
+	.alliance-score .points { font-size: 36px; }
+	.alliance .table-responsive { order: 2; grid-column: 1 / -1; border-radius: 6px; border-top: 5px solid; }
+	.alliance.blue .table-responsive { border-color: var(--blue); }
+	.alliance.red .table-responsive { border-color: var(--red); }
 }
 
-#left_nav
-{
-  float:left;
-  margin:0 20px 0 0;
-  vertical-align:top;
-  width:200px;
-}
+/* Forms that ask for teams */
+.team-form { max-width: 520px; }
+.team-form .versus { gap: 14px; }
+.team-form fieldset { padding: 12px 14px 14px; border-radius: 6px; }
+.team-form legend { float: left; width: 100%; margin: 0 0 8px; border: 0; font-size: 16px; font-weight: 700; }
+.team-form legend + * { clear: both; }
+.team-form .blue legend { color: var(--blue); }
+.team-form .red legend { color: var(--red); }
+.team-form fieldset.blue { background: var(--blue-tint); border: 2px solid var(--blue); }
+.team-form fieldset.red { background: var(--red-tint); border: 2px solid var(--red); }
+.team-form .form-control { height: 48px; margin-bottom: 8px; font-size: 22px; font-weight: 600; text-align: center; }
+.team-form .btn { margin-top: 14px; padding: 10px 28px; font-size: 17px; }
 
-#stats
-{
-  background-color:#F4F4F9;
-  border:2px solid #000;
-  height:100%;
-  text-align:center;
-  vertical-align:top;
-}
+/* ---------------------------------------------------------------- Team page, edit page */
 
-#table_container
-{
-  overflow:hidden;
-  vertical-align:top;
-}
+.head-to-head { table-layout: fixed; }
+.head-to-head td:first-child { text-align: left; font-weight: 400; }
+.head-to-head > thead > tr > th a, .head-to-head > thead > tr > th a:visited { color: #fff; font-size: 16px; }
+.head-to-head > thead > tr > th a:hover, .head-to-head > thead > tr > th a:focus { color: #000; }
 
-#teamFilter
-{
-  width: 200px;
-  float: right;
-  padding-bottom: 5px;
-}
+#chartdiv { height: 400px; }
+.team_table td { min-width: 70px; }
+.team_table tr.flagged > td { color: var(--red); text-decoration: line-through; }
+.team_table tr.flagged > td.actions { text-decoration: none; }
+.team_table .actions { white-space: nowrap; }
+.team_table .comment { min-width: 170px; text-align: left; }
+.photo { max-height: 520px; border-radius: 6px; }
+.comments { margin: 0 0 14px; padding: 0; list-style: none; }
+.comments li { padding: 10px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 
-.alliance_compare_cell
-{
-  display:table-cell;
-  text-align:center;
-}
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 12px 18px; }
+.fields > div { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
+.fields label { display: block; margin: 0 0 3px; font-size: 13px; font-weight: 600; }
+.actions-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.actions-row .btn-danger { margin-left: auto; }
 
-.btn, .btn:hover, .btn:focus
-{
-   background-color: var(--team-primary-color);
-   border-color: var(--team-secondary-color);
-   color: #000;
-   margin:5px;
-}
+/* ---------------------------------------------------------------- Footer */
 
-.btn:active
-{
-   background-color: var(--team-secondary-color);
-   border-color: var(--team-primary-color);
-   color: #fff;
-   margin:5px;
-}
+#footer { background: #fff; border-top: 4px solid var(--team-primary-color); box-shadow: 0 -4px 0 #000; padding: 18px 0; color: var(--ink-2); }
+#footer .container { background: url(../img/footer-logo.png) right center no-repeat; }
+#footer p { margin: 0 0 6px; }
 
-.btn-danger, .btn-danger:hover, .btn-danger:focus, .btn-danger:active
-{
-  color: var(--team-secondary-color);
-  background-color: var(--team-primary-color);
-  border-color: var(--team-primary-color);
-}
+.print-title { display: none; }
 
-.btn-danger:active:hover, .btn-danger:active:focus
-{
-  color: #fff;
-  background-color: var(--team-secondary-color);
-  border-color: var(--team-secondary-color);
-}
-
-.clearfix::after
-{
-  clear:both;
-  content:"";
-  display:table;
-}
-
-.comparebox_container
-{
-  display:inline-block;
-  margin-top:16px;
-  text-align:center;
-  width: 100%;
-}
-
-.edit_compare_cell
-{
-  display:table-cell;
-  padding-left:20px;
-  padding-right:20px;
-  text-align:right;
-}
-
-.field
-{
-  background-color:#F9F9EC;
-  font-size:36px;
-  text-align:center;
-  vertical-align:top;
-  width:200px;
-}
-
-.fieldsm
-{
-  background-color:#F9F9EC;
-  font-size:18px;
-  text-align:center;
-  width:200px;
-}
-
-.header
-{
-  background-image:url(../img/updown.gif);
-}
-
-.headerSortDown
-{
-  background-image:url(../img/desc.gif);
-}
-
-.headerSortUp
-{
-  background-image:url(../img/asc.gif);
-}
-
-.label
-{
-  font-size:24px;
-  line-height:0;
-  margin:.65em;
-  text-align:center;
-}
-
-#matches td:nth-child(n+2):nth-child(-n+4) a,#matches td:nth-child(8),#matches td:nth-child(n+10):nth-child(-n+12) a,#matches td:nth-child(16)
-{
-  color:#0000B8 !important;
-}
-
-#matches td:nth-child(n+5):nth-child(-n+7) a,#matches td:nth-child(9),#matches td:nth-child(n+13):nth-child(-n+15) a,#matches td:nth-child(17)
-{
-  color:#B20000 !important;
-}
-
-.navbar
-{
-  background:transparent;
-  height:35px;
-  min-height:35px;
-}
-
-.navbar-collapse
-{
-  padding-left:0;
-  padding-right:0;
-}
-
-.navbar-form
-{
-  margin-top:4px;
-}
-
-.navbar-form .form-control
-{
-  width:150px;
-}
-
-.navbar-form button
-{
-  height:27px;
-  padding-right:12px;
-  padding-top:2px;
-}
-
-.navbar-form input
-{
-  height:27px;
-}
-
-.navbar-nav > li > a,.navbar-header > a
-{
-  padding-bottom:7px;
-  padding-top:7px;
-  padding-left:10px;
-  padding-right:10px;
-}
-
-.navbar-toggle
-{
-  background-color:var(--team-primary-color);
-  height:30px;
-  margin-top:3px;
-}
-
-.statbox
-{
-  line-height:.5em;
-  margin:.68em;
-}
-
-.statbox_container
-{
-  display:flex;
-  text-align:center;
-  justify-content:center;
-}
-
-.submit
-{
-  font-size:18px;
-  height:35px;
-  margin:5px 0 10px;
-  width:200px;
-}
-
-.tablesorter-header
-{
-  background-position:center right;
-  background-repeat:no-repeat;
-  cursor:pointer;
-  padding-right:20px!important;
-}
-
-body
-{
-  background-color:var(--body-bg-color);
-  color:#666;
-  font-family:verdana;
-  margin:0;
-  padding:0;
-}
-
-img
-{
-  max-width:75%;
-}
-
-table
-{
-  border-collapse:collapse;
-  margin:0 auto;
-  text-align:center;
-  width:auto;
-}
-
-td
-{
-  border:1px solid #000;
-  padding:2px;
-}
-
-/* Removes page title and URLs (inserted by bootstrap) from print so Alliance compare fits on a page */
+/* Compare Alliances has to be readable on one sheet of paper, because it's printed to get ready for matches.
+   Printers leave out background colors unless told otherwise, so nothing here depends on them. */
+@page { margin: 0.4in; }
 @media print {
-  #page_title, #page_header, #top_menu, #footer
-  {
-    display:none;
-  }
-  
-  a[href]:after
-  {
-    content:none;
-  }
-  
+	#page_title, .subtitle, #top_menu, #showing, #footer { display: none !important; }
+	a[href]::after { content: none !important; }
+	a { text-decoration: none !important; }
+	body { background: #fff; font-size: 11pt; }
+	main.container { width: 100%; min-height: 0; margin: 0; padding: 0; }
+	.print-title { display: block; margin: 0 0 6pt; font-size: 12pt; }
+	.print-title strong { margin-right: 8pt; font-size: 17pt; }
+
+	.versus { display: grid; grid-template-columns: 1fr 1fr; gap: 14pt; }
+	.alliance { display: block; }
+	.alliance .alliance-score { margin: 0; padding: 4pt; border: 2.5pt solid !important; border-bottom: 0 !important; border-radius: 0; }
+	.alliance.blue .alliance-score, .alliance.blue .table-responsive { border-color: var(--blue) !important; }
+	.alliance.red .alliance-score, .alliance.red .table-responsive { border-color: var(--red) !important; }
+	.alliance-score h2 { font-size: 14pt; }
+	.alliance.blue h2 { color: var(--blue) !important; }
+	.alliance.red h2 { color: var(--red) !important; }
+	.alliance-score .points { font-size: 28pt; }
+	.alliance-score .bonuses { gap: 0 9pt; font-size: 10.5pt; }
+	.alliance .table-responsive { margin: 0; border: 2.5pt solid !important; border-radius: 0; overflow: visible; }
+	.alliance .table > thead > tr > th, .alliance .table > tbody > tr > td { padding: 2.5pt 3pt !important; border: 0 !important; border-bottom: 0.5pt solid #999 !important; font-size: 10.5pt; }
+	.alliance .table > thead > tr > th { height: 36pt; border-bottom: 1.5pt solid #000 !important; }
+	.alliance .table th a { font-size: 14pt; font-weight: 700; }
+	.alliance .table > tbody > tr > td + td { font-weight: 600; }
+	.alliance .table > tbody > tr.group > td { padding-top: 7pt !important; border-bottom: 1.5pt solid #000 !important; }
+}
+/* An upright page has room for bigger text, with space for notes underneath */
+@media print and (orientation: portrait) {
+	.alliance .table > thead > tr > th, .alliance .table > tbody > tr > td { font-size: 12pt; }
+	.alliance .table th a { font-size: 16pt; }
+	.alliance .table > tbody > tr > td + td { font-size: 12pt; }
 }
 
-/* Tweak styles for mobile for better display. Block display allows the elements to stack on top when they don't fit side by side */
-@media only screen and (max-width: 767px) {
-  #alliance_compare_container
-  {
-    display:block;
-  }
-  
-  .alliance_compare_cell,.edit_compare_cell
-  {
-    display:block;
-    margin-bottom:10px;
-  }
-  
-  .comparebox_container
-  {
-    margin:0;
-  }
-  
-  .navbar-collapse
-  {
-    background-color:var(--team-secondary-color);
-    position:relative;
-    z-index:1000;
-  }
-  
-  .team_table
-  {
-    font-size:8pt;
-  }
-}
+/* Check records */
+.review-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.review { border-top: 5px solid var(--blue); }
+.review-red { border-top-color: var(--red); }
+.review h3 { margin: 0 0 4px; font-size: 17px; font-weight: 700; }
+.review ul { list-style: none; margin: 0 0 12px; padding: 0; }
+.review li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding: 7px 0; border-top: 1px solid var(--line); }
+.review li a { min-width: 48px; font-weight: 700; color: var(--ink); text-decoration: underline; text-decoration-color: var(--team-primary-color); text-decoration-thickness: 3px; text-underline-offset: 3px; }
+.review li em { font-style: normal; font-size: 12px; font-weight: 600; background: var(--team-primary-color); color: #000; border-radius: 3px; padding: 1px 6px; }

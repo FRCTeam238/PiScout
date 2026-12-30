@@ -3,20 +3,25 @@
 <html xmlns="http://www.w3.org/1999/xhtml"
       xmlns:py="http://genshi.edgewall.org/"
       xmlns:xi="http://www.w3.org/2001/XInclude">
-  
+
 	<xi:include href="head.xhtml" />
 	<body>
-	  <xi:include href="header.xhtml" /> 
-        <div id="body_bg">
-            <div class="container clearfix">
-                <div id="page_title" align="center">Login</div>
-                <div>
-                  <p style="color: #000; font-size: 40pt;">${result}</p>
-				  <p style="color: #000; font-size: 40pt;"><a py:if="referer" href="${referer}">Return to previous page</a></p>
-                </div>
-            </div>
-            <xi:include href="footer.html"/>
-        </div>
-        <div id="bottom_border"></div>
-    </body>
+		<xi:include href="header.xhtml" />
+		<main class="container">
+			<h1 id="page_title">${'Log out' if viewer else 'Log in'}</h1>
+			<div py:if="viewer">
+				<p class="subtitle">You're logged in${' as an admin' if admin else ''}.</p>
+				<form method="post" action="/logout"><button type="submit" class="btn btn-primary">Log out</button></form>
+			</div>
+			<form py:if="not viewer" method="post" action="/login" class="team-form">
+				<p class="subtitle">Pick lists, scouting accuracy, comments and editing need the team's password.</p>
+				<p py:if="failed" class="alert alert-danger" role="alert">That password isn't right. Try again.</p>
+				<input type="hidden" name="back" value="${back}" />
+				<label for="auth">Password</label>
+				<input type="password" class="form-control" id="auth" name="auth" required="required" autocomplete="current-password" autofocus="autofocus" />
+				<button type="submit" class="btn btn-primary">Log in</button>
+			</form>
+		</main>
+		<xi:include href="footer.html" />
+	</body>
 </html>
