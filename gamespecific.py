@@ -1,4 +1,5 @@
 """The names the server uses for game data. All of it comes from the season package."""
+import predictions
 import seasons
 import store
 from event import CURRENT_EVENT
@@ -46,17 +47,11 @@ def generateChartData(e):
 
 
 def predictor(event):
-    """
-    Returns a function that predicts an alliance's score and ranking points from its team numbers.
-    It uses this event's data where a team has any, then the team's latest matches at other events.
-    """
+    """Everything needed to predict matches at an event. See predictions.py"""
     import server
 
-    here = {row["Team"]: row for row in server.getAggregateData(Event=event, Mode="Averages")}
-    season_averages = {row["Team"]: row for row in server.getAggregateData(Mode="Averages")}
-
-    def predict(teams):
-        numbers = [int(n) if str(n).isdigit() else 0 for n in teams]
-        return season.predict(event, [here.get(n) or season_averages.get(n) or NUMERIC_FIELDS for n in numbers])
-
-    return predict
+    conn = store.connect(server.datapath)
+    try:
+        return predictions.Predictor(conn, season, event, NUMERIC_FIELDS)
+    finally:
+        conn.close()

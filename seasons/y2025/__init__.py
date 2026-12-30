@@ -115,6 +115,7 @@ FORMS = [MAIN_FORM, PIT_FORM]
 # ---------------------------------------------------------------- Scoring
 
 WIN_RP, TIE_RP = 3, 1
+BONUSES = ("Auto", "Coral", "Barge")  # RP1, RP2 and RP3 in predict()
 
 BARGE_POINTS = {"Park": 2, "Shallow": 6, "Deep": 12}
 AUTO_CORAL_POINTS = (3, 4, 6, 7)

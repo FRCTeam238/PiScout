@@ -9,14 +9,18 @@
 		<xi:include href="header.xhtml" />
 		<main class="container">
 			<h1 id="page_title">${title}</h1>
-			<p class="subtitle">Predicted scores, from each team's averages. <button type="button" class="btn btn-default btn-sm" onclick="window.print()">Print</button></p>
+			<p class="subtitle">Predicted scores, from each team's averages. Chances come from replaying the matches scouted so far.<py:if test="ready and not all(t['stats'] for a in alliances for t in a['teams'])"> A team that isn't scouted counts as an average one.</py:if> <button type="button" class="btn btn-default btn-sm" onclick="window.print()">Print</button></p>
 			<p class="print-title"><strong>${title}</strong> ${event_name}</p>
 			<div class="versus">
 				<section py:for="alliance in alliances" class="alliance ${alliance['color']}">
 					<div class="alliance-score">
 						<h2>${alliance['color'].capitalize()} alliance</h2>
-						<div class="points">${alliance['score']}</div>
-						<div>${'%g' % alliance['win']}% chance to win</div>
+						<py:if test="ready">
+						<div class="points">${int(alliance['score'])}</div>
+						<div>${percent(alliance['win'])} chance to win</div>
+						<div class="bonuses"><span py:for="i, name in enumerate(bonuses, 1)">${name} <b>${percent(alliance['RP%d' % i])}</b></span></div>
+						</py:if>
+						<div py:if="not ready">Nothing has been scouted yet</div>
 					</div>
 					<div class="table-responsive">
 						<table class="table text-center">

@@ -60,9 +60,12 @@ The first row of the CSV needs a heading for each question, in the order QRScout
 
 A new question is stored and can be edited straight away. To show it elsewhere, add it to `DISPLAY`, `CHART` or `TEAM_TEXT`. Don't reuse a `code` for a different question.
 
+## Predictions
+The Rankings, Matches and Compare Alliances pages share the predictions in `predictions.py`. Each match is played 200 times. Each time, every team repeats one of its scouted matches, so the chances show how consistent teams are as well as how good they are. Teams with few matches are pulled towards the rest of the event. A team that has never been scouted counts as an average one.
+
 ## Starting a new season
 1. Copy the latest folder in `seasons` to `y<year>` and replace the QRScout configs.
-2. In its `__init__.py`, update `YEAR`, the names, the scoring and the display settings. Nothing outside the folder should need to change.
+2. In its `__init__.py`, update `YEAR`, the names, the scoring and the display settings. Check the points needed for each ranking point, including at championships, because they can be higher there. Nothing outside the folder should need to change.
 3. Set the event in `event.py` and restart.
 
 Each season has its own database, such as `scouting2026.db`. To look at an old season, set `event.py` to one of its events and restart.

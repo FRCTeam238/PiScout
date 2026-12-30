@@ -12,7 +12,7 @@
 			<h1 id="page_title">Matches</h1>
 			<p py:if="not matches" class="empty">There is no match schedule for this event yet. It is saved the first time PiScout has internet after it's published.</p>
 			<py:if test="matches">
-			<p class="subtitle">Choose a match number to compare its alliances. <span class="rp blue">1</span> <span class="rp red">1</span> are the bonus ranking points each alliance is predicted to earn.</p>
+			<p class="subtitle">Choose a match number to compare its alliances. The prediction is the likely winner, with each alliance's chance of the bonus ranking points: <py:for each="i, name in enumerate(bonuses, 1)"><span class="rp key">${i}</span> ${name}${'.' if i == 3 else ', '}</py:for> Chances under 10% aren't shown.</p>
 			<form id="teamFilter">
 				<input id="teamNumberFilter" class="form-control" type="text" inputmode="numeric" maxlength="5" placeholder="Team #" aria-label="Only show matches with this team" value="${n}" autocomplete="off" />
 				<button type="button" class="btn btn-primary" data-team="${home}">Only ${home}</button>
@@ -31,17 +31,19 @@
 						</tr>
 					</thead>
 					<tbody>
-						<tr py:for="match in matches" py:with="blue = match['alliances']['blue']['score']; red = match['alliances']['red']['score']; ahead = int(round(match['bluePredict']['score'] - match['redPredict']['score']))">
+						<tr py:for="match in matches" py:with="blue = match['alliances']['blue']['score']; red = match['alliances']['red']['score']; chance = match['predicted']['blue']['win']; ahead = int(round(match['predicted']['blue']['score'] - match['predicted']['red']['score']))">
 							<td class="num team"><a href="/alliances?${'&amp;'.join('%s%d=%s' % (color[0], i % 3 + 1, team) for i, (color, team) in enumerate(match['teams']))}&amp;match=${match['num']}" title="Compare the alliances">${match['num']}</a></td>
 							<td py:for="color, team in match['teams']" class="team ${color}${' us' if team == home else ''}"><a href="/team?n=${team}">${team}</a></td>
 							<td class="score blue${' won' if blue > red else ''}">${blue if blue is not None and blue >= 0 else ''}</td>
 							<td class="score red${' won' if red > blue else ''}">${red if red is not None and red >= 0 else ''}</td>
 							<td class="prediction">
-								<b py:if="ahead > 0" class="blue">Blue by ${ahead}</b>
-								<b py:if="ahead &lt; 0" class="red">Red by ${-ahead}</b>
+								<py:if test="ready">
+								<b py:if="ahead > 0" class="blue">Blue ${percent(chance)}</b>
+								<b py:if="ahead &lt; 0" class="red">Red ${percent(1 - chance)}</b>
 								<b py:if="ahead == 0">Even</b>
-								<br class="hidden-xs" />
-								<div py:for="color in ('blue', 'red')"><span py:for="i in (1, 2, 3)" py:if="match[color + 'Predict']['RP%d' % i]" class="rp ${color}" title="${color.capitalize()} earns bonus ranking point ${i}">${i}</span></div>
+								<span py:if="ahead" class="margin">by ${abs(ahead)}</span>
+								<div py:for="color in ('blue', 'red')" py:if="match['comp_level'] == 'qm'"><span py:for="i, name in enumerate(bonuses, 1)" py:if="match['predicted'][color]['RP%d' % i] >= 0.1" class="rp ${color}" title="${color.capitalize()}: ${percent(match['predicted'][color]['RP%d' % i])} chance of ${name}"><i>${i}</i> ${percent(match['predicted'][color]['RP%d' % i])}</span></div>
+								</py:if>
 							</td>
 						</tr>
 					</tbody>

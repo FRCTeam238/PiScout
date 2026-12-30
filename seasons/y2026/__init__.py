@@ -163,12 +163,14 @@ FORMS = [
 # ---------------------------------------------------------------- Scoring
 
 WIN_RP, TIE_RP = 3, 1
+BONUSES = ("Energized", "Supercharged", "Traversal")  # RP1, RP2 and RP3 in predict()
 
 AUTO_CLIMB_POINTS = {"Climbed": 15}
 CLIMB_POINTS = {"L1": 10, "L2": 20, "L3": 30}
 
 # Fuel, fuel, and tower points needed for each ranking point
 RP_THRESHOLDS = (100, 360, 50)
+RP_THRESHOLDS_DISTRICT_CHAMPIONSHIP = (240, 360, 50)
 RP_THRESHOLDS_CHAMPIONSHIP = (360, 500, 50)
 CHAMPIONSHIP_DIVISIONS = ("arc", "cur", "dal", "gal", "hop", "joh", "mil", "new")
 
@@ -191,16 +193,26 @@ def metrics(row):
     }
 
 
+def thresholds(event):
+    code = event[4:].rstrip("0123456789")  # necmp1 and necmp2 are divisions of necmp
+    if code in CHAMPIONSHIP_DIVISIONS:
+        return RP_THRESHOLDS_CHAMPIONSHIP
+    return RP_THRESHOLDS_DISTRICT_CHAMPIONSHIP if code.endswith("cmp") else RP_THRESHOLDS
+
+
 def predict(event, averages):
-    """Predicts a score and ranking points from the averages of the teams on an alliance"""
+    """
+    The score and ranking points of an alliance whose teams do this. It's given their averages for
+    the score, and one match from each of them, many times over, for the chance of each ranking point.
+    """
     fuel = sum(a["AutoFuel"] + a["TeleScored"] for a in averages)
     climb = sum(a["AutoClimbPoints"] + a["ClimbPoints"] for a in averages)
-    limits = RP_THRESHOLDS_CHAMPIONSHIP if event[4:] in CHAMPIONSHIP_DIVISIONS else RP_THRESHOLDS
+    limits = thresholds(event)
     return {
         "score": sum(a["Points"] for a in averages),
-        "RP1": int(fuel > limits[0]),
-        "RP2": int(fuel > limits[1]),
-        "RP3": int(climb > limits[2]),
+        "RP1": int(fuel >= limits[0]),
+        "RP2": int(fuel >= limits[1]),
+        "RP3": int(climb >= limits[2]),
     }
 
 

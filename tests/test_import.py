@@ -241,6 +241,7 @@ class SeasonsTest(unittest.TestCase):
                     self.assertEqual(store.describe(s.MAIN_FORM, blank, fields), "")
                 self.assertEqual(set(s.predict(year + "test", [blank] * 3)), {"score", "RP1", "RP2", "RP3"})
                 self.assertGreater(s.WIN_RP, s.TIE_RP)
+                self.assertEqual(len(s.BONUSES), 3)
 
     def test_2025(self):
         s = seasons.load("2025test")

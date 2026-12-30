@@ -3,7 +3,6 @@ import html
 import sqlite3 as sql
 import os
 import json
-import math
 import threading
 
 import server
@@ -304,22 +303,12 @@ class ScoutServer(picklists.PicklistPages, analysis.AnalysisPages):
         blueData = self.allianceData(numsBlue)
         redData = self.allianceData(numsRed)
 
-        # Predict scores
-        predict = game.predictor(getEvent())
-        blue_score = predict(numsBlue)["score"]
-        red_score = predict(numsRed)["score"]
-        blue_score = int(blue_score)
-        red_score = int(red_score)
-
-        # Calculate win probability. Currently uses regression from 2016 data, this should be updated
-        prob_red = 1 / (1 + math.e ** (-0.08099 * (red_score - blue_score)))
-        red_win = round(prob_red * 100, 1)
+        predictor = game.predictor(getEvent())
+        predicted = predictor.match(numsBlue, numsRed)
         return render(
             "alliances.xhtml", "Match " + match if match else "Compare alliances",
-            alliances=[
-                {"color": "blue", "score": blue_score, "win": round(100 - red_win, 1), "teams": blueData},
-                {"color": "red", "score": red_score, "win": red_win, "teams": redData},
-            ],
+            alliances=[{"color": color, "teams": teams, **predicted[color]} for color, teams in (("blue", blueData), ("red", redData))],
+            ready=predictor.ready, bonuses=game.season.BONUSES, percent=percent,
             columns=[c for c in game.DISPLAY_FIELDS if c != "Team"],
             pitColumns=game.PIT_DISPLAY_FIELDS,
         )
@@ -361,7 +350,7 @@ class ScoutServer(picklists.PicklistPages, analysis.AnalysisPages):
                 match["value"] += 3000
 
         m = sorted(m, key=lambda k: k["value"])
-        predict = game.predictor(getEvent())
+        predictor = game.predictor(getEvent())
 
         # For each match, generate a row in the table
         for match in m:
@@ -381,16 +370,15 @@ class ScoutServer(picklists.PicklistPages, analysis.AnalysisPages):
                 match["alliances"]["blue"]["team_keys"][1][3:],
                 match["alliances"]["blue"]["team_keys"][2][3:],
             ]
-            match["bluePredict"] = predict(blueTeams)
             redTeams = [
                 match["alliances"]["red"]["team_keys"][0][3:],
                 match["alliances"]["red"]["team_keys"][1][3:],
                 match["alliances"]["red"]["team_keys"][2][3:],
             ]
-            match["redPredict"] = predict(redTeams)
+            match["predicted"] = predictor.match(blueTeams, redTeams)
             match["teams"] = [("blue", int(t) if t.isdigit() else t) for t in blueTeams] + [("red", int(t) if t.isdigit() else t) for t in redTeams]
 
-        return render("matches.xhtml", "Matches", matches=m, n=n)
+        return render("matches.xhtml", "Matches", matches=m, n=n, ready=predictor.ready, bonuses=game.season.BONUSES, percent=percent)
 
     # Used by the comment box on the team page
     @cherrypy.expose()
@@ -601,52 +589,18 @@ class ScoutServer(picklists.PicklistPages, analysis.AnalysisPages):
             }
 
         # Iterate through all matches
-        predict = game.predictor(getEvent())
+        predictor = game.predictor(getEvent())
         for match in m:
-            if match["comp_level"] == "qm":
-                # Un-played matches show a score of -1. Predict the outcome
-                if match["alliances"]["blue"]["score"] == -1:
-                    blueTeams = [
-                        match["alliances"]["blue"]["team_keys"][0][3:],
-                        match["alliances"]["blue"]["team_keys"][1][3:],
-                        match["alliances"]["blue"]["team_keys"][2][3:],
-                    ]
-                    blueResult = predict(blueTeams)
-                    blueRP = blueResult["RP1"] + blueResult["RP2"] + blueResult["RP3"]
-                    redTeams = [
-                        match["alliances"]["red"]["team_keys"][0][3:],
-                        match["alliances"]["red"]["team_keys"][1][3:],
-                        match["alliances"]["red"]["team_keys"][2][3:],
-                    ]
-                    redResult = predict(redTeams)
-                    redRP = redResult["RP1"] + redResult["RP2"] + redResult["RP3"]
-                    if blueResult["score"] > redResult["score"]:
-                        blueRP += game.season.WIN_RP
-                    elif redResult["score"] > blueResult["score"]:
-                        redRP += game.season.WIN_RP
-                    else:
-                        redRP += game.season.TIE_RP
-                        blueRP += game.season.TIE_RP
-                    for team in blueTeams:
-                        if team not in rankings:
-                            rankings[team] = {
-                                "rp": 0,
-                                "matchScore": 0,
-                                "currentRP": 0,
-                                "currentMatchScore": 0,
-                            }
-                        rankings[team]["rp"] += blueRP
-                        rankings[team]["matchScore"] += blueResult["score"]
-                    for team in redTeams:
-                        if team not in rankings:
-                            rankings[team] = {
-                                "rp": 0,
-                                "matchScore": 0,
-                                "currentRP": 0,
-                                "currentMatchScore": 0,
-                            }
-                        rankings[team]["rp"] += redRP
-                        rankings[team]["matchScore"] += redResult["score"]
+            # Un-played matches show a score of -1. Add what each alliance can expect to earn
+            if match["comp_level"] != "qm" or match["alliances"]["blue"]["score"] != -1:
+                continue
+            alliances = {color: [key[3:] for key in match["alliances"][color]["team_keys"]] for color in ("blue", "red")}
+            predicted = predictor.match(alliances["blue"], alliances["red"])
+            for color, teams in alliances.items():
+                for team in teams:
+                    row = rankings.setdefault(team, {"rp": 0, "matchScore": 0, "currentRP": 0, "currentMatchScore": 0})
+                    row["rp"] += predicted[color]["points"]
+                    row["matchScore"] += predicted[color]["score"]
 
         # Sort rankings, then output into table
         sorted_rankings = sorted(
@@ -781,6 +735,11 @@ def checkAuth(AdminRequired):
             return cherrypy.session.get("admin") == serverinfo.ADMIN
         else:
             return cherrypy.session.get("auth") == serverinfo.AUTH
+
+
+def percent(chance):
+    """A chance from 0 to 1 as text. Never 100%, because a robot can always break"""
+    return "%d%%" % min(round(100 * chance), 99)
 
 
 # Statistics for each team, as a list of dicts. Without an event, this is the team's latest matches at any event

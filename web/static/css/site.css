@@ -204,10 +204,12 @@ details.box > div { padding: 4px 16px 16px; }
 #matches td.score { font-size: 16px; }
 #matches td.won { font-weight: 800; }
 #matches .prediction b { white-space: nowrap; }
-#matches .prediction div { display: inline-block; }
+#matches .prediction .margin { color: var(--ink-2); font-size: 12px; }
 .rp { display: inline-block; min-width: 22px; margin: 2px 1px 0; padding: 1px 4px; border-radius: 3px; color: #fff; font-size: 11px; font-weight: 700; }
 .rp.blue { background: var(--blue); }
 .rp.red { background: var(--red); }
+.rp.key { background: #000; text-align: center; }
+.rp i { margin-right: 2px; padding-right: 4px; border-right: 1px solid rgba(255, 255, 255, 0.6); font-style: normal; }
 
 #teamFilter { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
 #teamFilter .form-control { width: 130px; }
@@ -216,14 +218,15 @@ details.box > div { padding: 4px 16px 16px; }
 	/* Each match is a block: blue alliance over red alliance, with the scores and prediction next to them */
 	#matches, #matches > tbody { display: block; }
 	#matches > thead { display: none; }
-	#matches > tbody > tr { display: grid; grid-template-columns: 40px repeat(3, 1fr) 46px 84px; border-bottom: 2px solid #000; }
+	#matches > tbody > tr { display: grid; grid-template-columns: 40px repeat(3, 1fr) 40px 112px; border-bottom: 2px solid #000; }
 	#matches > tbody > tr.hidden { display: none; }
 	#matches > tbody > tr:last-child { border-bottom: 0; }
 	#matches > tbody > tr > td { display: flex; align-items: center; justify-content: center; padding: 10px 2px; border-bottom: 0; }
 	#matches td.num, #matches td.prediction { grid-row: 1 / span 2; flex-direction: column; }
 	#matches td.num { grid-column: 1; }
 	#matches td.prediction { grid-column: 6; font-size: 13px; }
-	#matches td.prediction div { display: block; white-space: nowrap; }
+	#matches td.prediction div { text-align: center; }
+	#matches td.prediction .rp { padding: 1px 3px; }
 	#matches td.score { grid-column: 5; }
 	#matches td.score.blue { grid-row: 1; }
 	#matches td.score.red, #matches td.team.red { grid-row: 2; }
@@ -237,6 +240,7 @@ details.box > div { padding: 4px 16px 16px; }
 .alliance-score { padding: 10px 14px 12px; border-radius: 6px 6px 0 0; color: #fff; text-align: center; }
 .alliance-score h2 { margin: 0; color: #fff; font-size: 17px; }
 .alliance-score .points { font-size: 46px; font-weight: 800; line-height: 1.1; }
+.alliance-score .bonuses { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; margin-top: 2px; font-size: 13px; }
 .alliance.blue .alliance-score { background: var(--blue); }
 .alliance.red .alliance-score { background: var(--red); }
 .alliance .table-responsive { border-top: 0; border-radius: 0 0 6px 6px; }
@@ -326,6 +330,7 @@ details.box > div { padding: 4px 16px 16px; }
 	.alliance.blue h2 { color: var(--blue) !important; }
 	.alliance.red h2 { color: var(--red) !important; }
 	.alliance-score .points { font-size: 28pt; }
+	.alliance-score .bonuses { gap: 0 9pt; font-size: 10.5pt; }
 	.alliance .table-responsive { margin: 0; border: 2.5pt solid !important; border-radius: 0; overflow: visible; }
 	.alliance .table > thead > tr > th, .alliance .table > tbody > tr > td { padding: 2.5pt 3pt !important; border: 0 !important; border-bottom: 0.5pt solid #999 !important; font-size: 10.5pt; }
 	.alliance .table > thead > tr > th { height: 36pt; border-bottom: 1.5pt solid #000 !important; }
